@@ -40,7 +40,7 @@ function QuestionCardFooter({ status, answeredCount, questionCount, sendDisabled
     return (
       <>
         <p className="question-card-footer-text" role="status">{t(questionCount === 1 ? "{0} / {1} question answered" : "{0} / {1} questions answered", [answeredCount, questionCount])}</p>
-        <button type="button" className="question-card-footer-button question-card-send" disabled={sendDisabled} title={sendDisabledReason ?? undefined} onClick={onSend}>{tRich("Send review {0}", <kbd>{SEND_KEYS}</kbd>)}</button>
+        <button type="button" className="question-card-footer-button question-card-send" disabled={sendDisabled} data-tooltip={sendDisabledReason ?? undefined} onClick={onSend}>{tRich("Send review {0}", <kbd>{SEND_KEYS}</kbd>)}</button>
       </>
     )
   }

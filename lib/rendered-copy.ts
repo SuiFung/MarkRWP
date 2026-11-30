@@ -7,6 +7,10 @@ export function createRenderedClipboardPayload(
   root: HTMLElement,
 ): RenderedClipboardPayload {
   const clone = root.cloneNode(true) as HTMLElement
+  clone.querySelectorAll(".image-viewer").forEach((viewer) => {
+    const media = viewer.querySelector(".mermaid-diagram")
+    if (media) viewer.replaceWith(...media.childNodes)
+  })
   clone.querySelectorAll(".header-anchor, .code-block-header, .question-card-actions, .pdf-export-title, [data-reload-removed], [data-readability-ui]").forEach((element) => {
     element.remove()
   })

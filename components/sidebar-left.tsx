@@ -207,7 +207,7 @@ export function SidebarLeft({
           <span
             className="text-[10px] font-medium tabular-nums text-sidebar-foreground/40"
             aria-label={t("Version {0}{1}", [extensionVersion, buildChannel === "DEV" ? ", development build" : ""])}
-            title={t("Version {0}{1}", [extensionVersion, buildChannel === "DEV" ? ", development build" : ""])}>
+            data-tooltip={t("Version {0}{1}", [extensionVersion, buildChannel === "DEV" ? ", development build" : ""])}>
             v{extensionVersion}
           </span>
         )}
@@ -287,7 +287,7 @@ export function SidebarLeft({
                   {handle && rootUrl && status === "granted" && (
                     <button type="button"
                       aria-label={t("New Markdown file")}
-                      title={t("New Markdown file")}
+                      data-tooltip={t("New Markdown file")}
                       onClick={() => {
                         setNewFileName("Untitled.md")
                         setCreatedFileUrl(null)

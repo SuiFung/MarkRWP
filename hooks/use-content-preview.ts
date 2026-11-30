@@ -11,7 +11,7 @@ import {
   setMarkdownMode,
   type MarkdownMode
 } from "~lib/markdown-mode"
-import { renderMermaidBlocks } from "~lib/mermaid"
+import { installImageViewers, renderMermaidBlocks } from "~lib/mermaid"
 import {
   type ReadabilitySection
 } from "~lib/readability"
@@ -58,8 +58,6 @@ interface UseContentPreviewOptions {
   previewEnhancementSchedulerRef: React.MutableRefObject<{ schedule(callback: () => void): void; cancel(): void; } | null>
   readabilitySections: ReadabilitySection[]
   readabilityMounts: { heading: HTMLElement; mount: HTMLSpanElement; section: ReadabilitySection; }[]
-  previewFollowPausedRef: React.MutableRefObject<boolean>
-  pendingPreviewSourceLineRef: React.MutableRefObject<number | null>
   previewScrollRef: React.RefObject<HTMLDivElement>
   numberHeadings: boolean
   previewVisible: boolean
@@ -94,8 +92,6 @@ export function useContentPreview({
   previewEnhancementSchedulerRef,
   readabilitySections,
   readabilityMounts,
-  previewFollowPausedRef,
-  pendingPreviewSourceLineRef,
   previewScrollRef,
   numberHeadings,
   previewVisible,
@@ -247,50 +243,8 @@ export function useContentPreview({
           50
         )
       }
-    } else if (
-      isSplitView &&
-      !previewFollowPausedRef.current &&
-      pendingPreviewSourceLineRef.current !== null
-    ) {
-      const sourceLine = pendingPreviewSourceLineRef.current
-      pendingPreviewSourceLineRef.current = null
-      const scroller = previewScrollRef.current
-      const blocks = Array.from(
-        contentRef.current.querySelectorAll<HTMLElement>("[data-source-line]")
-      )
-      let target = blocks[0] ?? null
-      let targetLine = target
-        ? Number(target.dataset.sourceLine)
-        : Number.NEGATIVE_INFINITY
-
-      for (const block of blocks) {
-        const blockLine = Number(block.dataset.sourceLine)
-        if (
-          Number.isFinite(blockLine) &&
-          blockLine <= sourceLine &&
-          blockLine >= targetLine
-        ) {
-          target = block
-          targetLine = blockLine
-        }
-      }
-
-      if (scroller && target) {
-        const scrollerRect = scroller.getBoundingClientRect()
-        const targetRect = target.getBoundingClientRect()
-        const targetTop =
-          targetRect.top - scrollerRect.top + scroller.scrollTop
-        const visibleTop = scroller.scrollTop + scroller.clientHeight * 0.2
-        const visibleBottom = scroller.scrollTop + scroller.clientHeight * 0.65
-
-        if (targetTop < visibleTop || targetTop > visibleBottom) {
-          scroller.scrollTo({
-            top: Math.max(0, targetTop - scroller.clientHeight * 0.32),
-            behavior: "auto",
-          })
-        }
-      }
     }
+    return installImageViewers(renderedContent)
   }, [content, fileUrl, isMdFile, changesVisible, reloadComparison, imageReloadVersion, interfaceLanguage])
 
   useEffect(() => {

@@ -243,7 +243,7 @@ describe("question card comparison and footer", () => {
     render({ status: "ready", sendDisabled: true, sendDisabledReason: "Add a comment or overall feedback before sending to the agent.", onSend })
     const button = card.footerMount.querySelector<HTMLButtonElement>(".question-card-send")!
     expect(button.disabled).toBe(true)
-    expect(button.title).toContain("Add a comment")
+    expect(button.dataset.tooltip).toContain("Add a comment")
     act(() => button.click())
     expect(onSend).not.toHaveBeenCalled()
   })

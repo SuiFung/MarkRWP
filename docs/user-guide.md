@@ -333,7 +333,7 @@ A faint bar at the top center marks where the toolbar is; it darkens as the poin
 
 To leave, press Escape, press the shortcut again, or click **Exit Zen mode** at the left end of the toolbar. Escape first closes the Review panel, menus, dialogs, the quick file switcher, an expanded diagram, Source search, or multiple cursors. A short hint at the top right names these ways out each time Zen mode starts.
 
-Zen mode stays on in the tab while you open other files, follow links, or reload the page. New tabs start with it off. It does not enter Chrome full screen; use Chrome's own shortcut for that.
+Opening a local file in a new tab starts Zen mode. The tab remembers your choice while you open other files, follow links, or reload the page. You can use Chrome's full-screen shortcut with Zen mode.
 
 ## Keyboard Shortcuts
 

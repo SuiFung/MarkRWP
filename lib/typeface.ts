@@ -1,7 +1,7 @@
 export const TYPEFACE_STORAGE_KEY = "typeface"
 
 export const TYPEFACES = {
-  sans: { label: "Sans", stack: "ui-sans-serif, system-ui, sans-serif" },
+  sans: { label: "Sans", stack: "-apple-system-body, ui-sans-serif, -apple-system, system-ui, 'Segoe UI', Helvetica, 'Apple Color Emoji', Arial, sans-serif" },
   serif: { label: "Serif", stack: "ui-serif, \"New York\", Georgia, serif" },
   charter: { label: "Charter", stack: "Charter, \"Bitstream Charter\", \"Sitka Text\", Cambria, serif" },
   iowan: { label: "Iowan", stack: "\"Iowan Old Style\", \"Palatino Linotype\", Palatino, serif" },

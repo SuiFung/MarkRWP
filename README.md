@@ -1,163 +1,100 @@
-<div align="center">
+# MarkRWP
 
-<a href="https://markside.app"><img src="assets/icon.svg" alt="Markside logo" width="72"></a>
+**本地 Markdown 阅读、审阅与编辑的 Chrome 扩展**，基于开源项目 [Markside](https://github.com/ericjy/markside) 的个人定制版。
 
-<h1 style="border-bottom: none;">Markside</h1>
+在浏览器里直接打开本地 `.md` / `.mdx` / `.markdown` 文件，享受排版良好的预览、代码高亮、图表和公式；像在文档里批注一样写 Review，再把反馈交给 coding agent。所有普通阅读与编辑都在本机完成，没有账号，也没有遥测。
 
-<h3>Local Markdown workspace in Chrome</h3>
+> 本项目 fork 自 Markside（MIT License，Copyright © 2026 Jing Yang）。原项目名称、Logo、商店发行版及商标归原作者所有；本仓库是非官方的个人定制版本。
 
-A human layer for the docs your AI agents write.
+## 功能
 
-[![Rating](https://img.shields.io/chrome-web-store/rating/ccokohfaicfjkilcakhnlckbbkhhknhj?color=18181b)](https://chromewebstore.google.com/detail/markside-%E2%80%94-markdown-viewe/ccokohfaicfjkilcakhnlckbbkhhknhj)
-[![CI](https://github.com/ericjy/markside/actions/workflows/ci.yml/badge.svg)](https://github.com/ericjy/markside/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-18181b)](LICENSE)
+- **Markdown 预览**：表格、任务列表、GitHub Alerts、脚注、Wikilinks、Frontmatter、目录大纲、相对链接。
+- **代码与图表**：Shiki 代码高亮与复制按钮、Mermaid 流程图（Pele 渲染，支持缩放/平移/展开）、Vega-Lite 图表、KaTeX 数学公式。
+- **三种模式**：Preview、Source、Split；Source 使用 CodeMirror，Split 支持拖动分隔条。
+- **Review 审阅**：在段落上添加锚定评论、文本替换建议和整体备注，一键复制成 agent 可用的提示词；通过文档旁的 `<document>.review.json` 与本地 agent 往返。
+- **文件导航**：文件树、面包屑、文档大纲、`Cmd+P` / `Ctrl+P` 快速切换、Wikilink 与相对链接跳转。
+- **安全保存**：`Cmd+S` / `Ctrl+S` 写回原文件；Auto Save 可选且默认关闭；覆盖前检测磁盘上的外部修改。
+- **更多文件类型**：文本/代码文件用源码编辑器打开，图片使用内置查看器。
+- **本地优先**：本地阅读、编辑和 Review 数据都留在本机；快照分享为可选的 Beta 功能。
+- **主题与语言**：浅色/深色主题，多语言界面。
 
-<a href="https://chromewebstore.google.com/detail/markside-%E2%80%94-markdown-viewe/ccokohfaicfjkilcakhnlckbbkhhknhj"><img src=".github/assets/install-chrome.png" alt="Install for Chrome" width="187" height="38" /></a>&nbsp;
-<a href="https://markside.app"><img src=".github/assets/visit-website.png" alt="Visit website" width="158" height="38" /></a>
+## 本定制版的主要改动
 
-<p><sub><strong>WORKS WITH</strong></sub></p>
+- 图片文件查看器，支持缩放、平移、展开与重置。
+- Preview / Split / Source 模式切换控件。
+- 编辑器表情选择器。
+- 统一的自定义 tooltip 样式。
+- Markdown 渲染增强：`\(...\)` 行内公式、同段多图并排、图片嵌入处理。
+- Shiki 未内置语言的优雅回退（例如 `svg` 代码块按 XML 高亮），不再抛错。
+- 多语言文案、主题与样式的细节调整。
+- 相应测试与文档更新。
 
-<p>
-<img src=".github/assets/icons/claude.svg" alt="Claude Code" title="Claude Code" width="40" height="40" />&nbsp;&nbsp;&nbsp;
-<img src=".github/assets/icons/codex.svg" alt="Codex" title="Codex" width="40" height="40" />&nbsp;&nbsp;&nbsp;
-<img src=".github/assets/icons/cursor.svg" alt="Cursor" title="Cursor" width="40" height="40" />&nbsp;&nbsp;&nbsp;
-<img src=".github/assets/icons/opencode.svg" alt="OpenCode" title="OpenCode" width="40" height="40" />&nbsp;&nbsp;&nbsp;
-<img src=".github/assets/icons/openclaw.svg" alt="OpenClaw" title="OpenClaw" width="40" height="40" />&nbsp;&nbsp;&nbsp;
-<img src=".github/assets/icons/hermesagent.svg" alt="Hermes Agent" title="Hermes Agent" width="40" height="40" />&nbsp;&nbsp;&nbsp;
-<img src=".github/assets/icons/pi.svg" alt="Pi" title="Pi" width="40" height="40" />
-</p>
+## 技术栈
 
-</div>
+| 领域 | 技术 |
+| --- | --- |
+| 扩展框架 | Plasmo 0.90.5、Chrome Manifest V3 |
+| UI | React 18、TypeScript、Tailwind CSS、Radix UI |
+| Markdown | markdown-it、DOMPurify、KaTeX |
+| 代码高亮 | Shiki（预打包） |
+| 编辑器 | CodeMirror 6（预打包） |
+| 图表 | Pele（Mermaid）、Vega-Lite |
+| 存储 | IndexedDB、`chrome.storage` |
 
-<br/>
+## 本地开发
 
-<a href="https://youtu.be/KkyPkU2aOfY"><img src="assets/markside-demo.gif" alt="Commenting on a rendered plan in Markside, copying the Review as a prompt, and pasting it into a coding agent" width="100%"></a>
-
-<p align="center"><a href="https://youtu.be/KkyPkU2aOfY"><img src=".github/assets/watch-video.png" alt="Watch the overview video on YouTube (1:43)" width="260" /></a></p>
-
-## Why Markside
-
-You spend more time than ever reviewing Markdown your agents write: plans, specs,
-research notes, and more. Reading raw Markdown in a terminal is awkward. Copying
-quotes into chat is slow. Quick fixes mean opening an IDE or describing changes
-to an agent. Human feedback means asking PMs to navigate a pull request. Or
-pasting into Google Docs, fighting the formatting, and keeping two versions in sync.
-
-Markside turns the browser you already have open into a Markdown workspace:
-
-- **One workspace for every agent.** Read, review, and edit Markdown from any coding agent.
-- **Read comfortably.** Rendered tables, diagrams, math, and code instead of raw syntax.
-- **Review precisely.** Comment on passages like in Google Docs, then copy one agent-ready prompt.
-- **Edit instantly.** Fix a sentence yourself and save it back to disk without describing the change through chat.
-- **Share easily.** Send a rendered snapshot that others can read and comment on in any browser.
-
-Everything runs locally. No account, no telemetry.
-
-## Install
-
-1. [Install Markside from the Chrome Web Store](https://chromewebstore.google.com/detail/markside-%E2%80%94-markdown-viewe/ccokohfaicfjkilcakhnlckbbkhhknhj).
-2. Open `chrome://extensions`, select Markside's **Details**, and enable
-   **Allow access to file URLs**.
-3. Open a local `.md`, `.mdx`, or `.markdown` file in Chrome.
-4. Choose **Open Folder** to browse related files.
-
-See the [user guide](docs/user-guide.md) for editing, saving, Review Comments,
-keyboard shortcuts, and sharing.
-
-## Features
-
-- **Rich Markdown:** tables, tasks, alerts, math, footnotes, wikilinks, frontmatter, and more.
-- **Code and diagrams:** highlighted code with copy buttons, theme-aware Mermaid diagrams, and Vega-Lite charts.
-- **Agent-ready Review:** anchored comments and an overall note, copied together or one comment at a time.
-- **Preview, Source, and Split:** a CodeMirror editor beside the live preview,
-  with a resizable divider.
-- **Safe saving:** `Cmd+S` / `Ctrl+S` writes the original file. Auto Save is
-  optional, and external changes are caught before they are overwritten.
-- **Local navigation:** a persistent file tree, breadcrumbs, document outline,
-  and a `Cmd+P` / `Ctrl+P` quick switcher.
-- **Snapshot sharing (Beta):** read-only links that recipients open without
-  installing anything.
-- **More file types:** edit text and code files in Source view and open images
-  directly.
-- **Online Markdown:** optionally preview raw `.md`, `.markdown`, and `.mdx`
-  pages from GitHub, GitLab, and other websites, read-only.
-- **Light and dark themes** that follow your system or your choice.
-
-## Use with your coding agent
-
-The optional Beta Agent Skill lets a coding agent open the Markdown file it just
-created or referenced in Chrome:
+要求 Node 24（见 `.nvmrc`）和 pnpm 10.28.2（见 `package.json`）。
 
 ```bash
-npx skills add ericjy/markside --skill markside -g
-```
-
-Ask the agent to run `/markside` or say "open this in Markside." Hosts may use a
-different invocation syntax, such as `$markside` in Codex. See the
-[Agent Skill guide](docs/user-guide.md#work-with-your-coding-agent) for setup and supported
-platforms.
-
-With `/markside review PLAN.md`, the agent waits while you comment in Markside,
-then addresses each Review Comment and replies until you finish the Review. Ask
-a questioning skill to interview you in Markside, such as `/grill-me /markside
-<topic>`, and you answer through Question Cards by picking an option. Both are
-Beta and require Node.js 20+; the skill runs the
-[Markside CLI](https://www.npmjs.com/package/markside) with `npx markside`. See the [Review loop guide](docs/user-guide.md#work-with-your-coding-agent).
-
-## Privacy and sharing
-
-Ordinary local reading and editing stay on your computer. Reviews stay in your
-browser unless you explicitly send them to an agent through a local Review file. Markside has
-no analytics or telemetry.
-
-Online Markdown preview is off by default. Turning it on asks Chrome for access
-to HTTP and HTTPS websites so Markside can render raw Markdown pages as you open
-them; other pages are left unchanged. Rendering happens in your browser, and
-turning the preview off removes that access.
-
-Optional snapshot sharing creates a read-only copy of saved Markdown. A Link
-Snapshot encodes the content in the URL without uploading it. A Hosted Snapshot
-encrypts it in your browser before uploading ciphertext, with the key kept in
-the URL fragment. Anyone with the complete link can read a snapshot. See the
-[sharing guide](docs/user-guide.md#share-link) and
-[privacy policy](https://markside.app/privacy) for limits and expiration details.
-
-## Build from source
-
-Install Node.js using the version in `.nvmrc` and pnpm 10.28.2.
-
-```bash
-git clone https://github.com/ericjy/markside.git
-cd markside
 nvm use
 npm install --global pnpm@10.28.2
 pnpm install --frozen-lockfile
-pnpm build
+pnpm dev
 ```
 
-In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**,
-and select `build/chrome-mv3-prod`. Enable **Allow access to file URLs** for this
-installation too.
+然后在 `chrome://extensions` 中以“加载已解压的扩展程序”方式加载 `build/chrome-mv3-dev`，并在扩展详情中开启 **允许访问文件网址**（Allow access to file URLs）。
 
-## Develop
+生产构建：
 
 ```bash
-pnpm dev        # development build in build/chrome-mv3-dev
-pnpm typecheck  # TypeScript checks
-pnpm test       # Vitest suite
-pnpm build      # production build
+pnpm build        # 输出到 build/chrome-mv3-prod
 ```
 
-Load `build/chrome-mv3-dev` as an unpacked extension while developing. Reload the
-extension and local file when needed. See the [development guide](docs/dev-guide.md)
-and [system design](docs/system-design.md) for build details and architecture.
+测试与类型检查：
 
-## Contribute
+```bash
+pnpm typecheck
+pnpm test
+```
 
-Bug reports, focused fixes, and documentation improvements are welcome. Read
-[CONTRIBUTING.md](CONTRIBUTING.md), run `pnpm typecheck` and `pnpm test`, and
-complete the [manual Chrome checklist](docs/manual-test.md) for UI changes.
+> 注意：不要使用 Node 22，Plasmo 构建可能出现段错误。Shiki、CodeMirror 等生成的 bundle 不提交到仓库。
 
-## License
+## 目录结构
 
-[MIT](LICENSE)
+```text
+contents/       内容脚本入口
+components/     内容应用与界面组件
+hooks/          内容应用状态与行为
+lib/            渲染、存储、文件访问、测试等核心逻辑
+background.ts   本地文件读取中继与后台任务
+popup.tsx       扩展弹窗
+options.tsx     设置页
+tabs/           新建草稿等页面
+cli/            可选的 markside CLI
+scripts/        构建与发布脚本
+docs/           用户指南、系统设计与 ADR
+```
+
+## 隐私
+
+- 普通本地文件的阅读、编辑与 Review 数据都留在本机。
+- 没有分析、遥测或账号。
+- 网站上的 Markdown 预览默认关闭，开启时才会请求对应站点权限。
+- 快照分享是显式操作，内容不会在未确认时上传。
+
+## 许可证与致谢
+
+本项目沿用上游的 [MIT License](LICENSE)，Copyright © 2026 Jing Yang。
+
+- 上游项目：[ericjy/markside](https://github.com/ericjy/markside)
+- 使用或再分发时请保留 `LICENSE` 中的版权与许可声明，并注明本项目基于 Markside。

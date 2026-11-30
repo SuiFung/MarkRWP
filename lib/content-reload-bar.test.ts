@@ -30,7 +30,7 @@ it("keeps Reload and comparison controls in one surface and uses the protected r
     expect(props.closeSelectionComposer).toHaveBeenCalledOnce()
     expect(props.setShowChanges).toHaveBeenCalledWith(true)
     expect(props.selectMode).toHaveBeenCalledWith("preview")
-    act(() => container.querySelector<HTMLButtonElement>('[title="Done reviewing the changes"]')!.click())
+    act(() => container.querySelector<HTMLButtonElement>('[data-tooltip="Done reviewing the changes"]')!.click())
     expect(props.dismissReloadChanges).toHaveBeenCalledOnce()
     expect(props.clearReview).not.toHaveBeenCalled()
   } finally {

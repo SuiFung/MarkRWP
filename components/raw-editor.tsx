@@ -8,11 +8,10 @@ import {
   BadgeAlert,
   Bold,
   Check,
+  ChevronDown,
+  ChevronRight,
   Code2,
   Copy,
-  Heading1,
-  Heading2,
-  Heading3,
   Image as ImageIcon,
   Info,
   Italic,
@@ -26,12 +25,13 @@ import {
   MoreHorizontal,
   OctagonAlert,
   Quote,
-  SmilePlus,
+  Redo2,
   SquareCode,
   Strikethrough,
   Superscript,
   Table2,
   TriangleAlert,
+  Undo2,
 } from "lucide-react"
 import { Compartment, EditorState, Transaction } from "@codemirror/state"
 import { EditorView, keymap, placeholder as editorPlaceholder } from "@codemirror/view"
@@ -43,10 +43,11 @@ import { json } from "@codemirror/lang-json"
 import { css } from "@codemirror/lang-css"
 import { html } from "@codemirror/lang-html"
 import { python } from "@codemirror/lang-python"
-import { yamlLang, shellLang, sqlLang, defaultHighlighting, inlineCodeHighlighting, headingHighlighting, headingTheme, darkHeadingTheme } from "~lib/codemirror-bundle.mjs"
+import { yamlLang, shellLang, sqlLang, defaultHighlighting, inlineCodeHighlighting, headingHighlighting, headingTheme, darkHeadingTheme, undo, redo, undoDepth, redoDepth } from "~lib/codemirror-bundle.mjs"
 import { type MarkdownInsert } from "~lib/markdown-toolbar"
 import {
   applyMarkdownEdit,
+  applyMarkdownHeading,
   clearRevealedEditorLine,
   handleMarkdownHeadingShortcut,
   markdownFormattingKeymap,
@@ -55,50 +56,59 @@ import {
   shiftMarkdownHeadings,
   type HeadingShiftDirection,
 } from "~lib/markdown-shortcuts"
+import { EditorEmojiPicker } from "./editor-emoji-picker"
 
-const commonEmojis = [
-  "🔴",
-  "🟠",
-  "🟡",
-  "🟢",
-  "●",
-  "○",
-  "◐",
-  "◑",
-  "☆",
-  "✅",
-  "✓",
-  "❌",
-  "✗",
-  "⚠️",
-  "ℹ️",
-  "💡",
-  "📌",
-  "📝",
-  "🚀",
-] as const
-
-const primaryMarkdownActions = [
-  ["heading-1", "Heading 1", Heading1],
-  ["heading-2", "Heading 2", Heading2],
-  ["heading-3", "Heading 3", Heading3],
+const textStyleActions = [
   ["bold", "Bold", Bold],
   ["italic", "Italic", Italic],
-  ["link", "Link", Link],
+  ["strikethrough", "Strikethrough", Strikethrough],
 ] as const
 
-const additionalMarkdownActions = [
-  ["strikethrough", "Strikethrough", Strikethrough],
-  ["quote", "Quote", Quote],
-  ["code", "Inline code", Code2],
-  ["fenced-code", "Fenced code block", SquareCode],
-  ["footnote", "Footnote", Superscript],
-  ["bullet-list", "Bulleted list", List],
-  ["task-list", "Task list", ListChecks],
-  ["horizontal-rule", "Horizontal rule", Minus],
-  ["table", "Table", Table2],
-  ["image", "Image", ImageIcon],
+const quoteAction = ["quote", "Quote", Quote] as const
+const dividerAction = ["horizontal-rule", "Horizontal rule", Minus] as const
+
+const overflowFormattingGroups = [
+  [
+    ["bullet-list", "Bulleted list", List],
+    ["task-list", "Task list", ListChecks],
+  ],
+  [
+    ["link", "Link", Link],
+    ["image", "Image", ImageIcon],
+    ["code", "Inline code", Code2],
+    ["fenced-code", "Fenced code block", SquareCode],
+  ],
+  [
+    ["table", "Table", Table2],
+    ["footnote", "Footnote", Superscript],
+  ],
 ] as const
+
+const fullFormattingGroups = [
+  [...overflowFormattingGroups[0], quoteAction],
+  overflowFormattingGroups[1],
+  [overflowFormattingGroups[2][0], dividerAction, overflowFormattingGroups[2][1]],
+] as const
+
+const headingActions = [
+  [1, "Heading 1"],
+  [2, "Heading 2"],
+  [3, "Heading 3"],
+  [4, "Heading 4"],
+  [5, "Heading 5"],
+  [6, "Heading 6"],
+] as const
+
+const shortcutLabels: Partial<Record<MarkdownInsert, string>> = {
+  bold: "B",
+  italic: "I",
+  link: "K",
+}
+
+const editorMenuItemClass = "flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-[13px] outline-none focus:bg-accent focus:text-accent-foreground"
+const editorMenuClass = "z-[99999] min-w-44 rounded-lg border bg-background p-1 text-foreground shadow-md"
+const headingShiftItemClass = "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
+const toolbarSeparator = <span aria-hidden="true" className="mx-1.5 h-4 w-px shrink-0 bg-border" />
 
 const githubAlertActions = [
   ["alert-note", "Note", Info],
@@ -160,19 +170,30 @@ function getLanguage(fileName: string, isMarkdown: boolean) {
 
 // ─── Themes ──────────────────────────────────────────────────────────────────
 
-// Applied in both modes: content breathing room, line height, and gutter sizing.
+// Keep common gutter and token styling in both editor surfaces.
 const baseTheme = EditorView.theme({
+  ".cm-gutters": { paddingRight: "4px" },
+  ".cm-lineNumbers .cm-gutterElement": { minWidth: "2.5rem" },
+  ".cm-content span": { textDecoration: "none" },
+})
+
+const codeSourceTheme = EditorView.theme({
   ".cm-content": {
     padding: "0 1.25rem",
     lineHeight: "1.8",
     fontFamily: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace",
     fontSize: "13.5px",
   },
-  // Consistent gutter sizing in both themes (oneDark doesn't set these)
-  ".cm-gutters": { paddingRight: "4px" },
-  ".cm-lineNumbers .cm-gutterElement": { minWidth: "2.5rem" },
-  // Suppress heading/link underlines added by defaultHighlightStyle
-  ".cm-content span": { textDecoration: "none" },
+})
+
+const markdownSourceTheme = EditorView.theme({
+  "&": { fontSize: "0.875rem" },
+  ".cm-scroller": {
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    lineHeight: "1.7",
+    overscrollBehavior: "contain",
+  },
+  ".cm-content": { padding: "1.5rem 1.25rem 2.5rem 0.5rem" },
 })
 
 // Dark-mode override — strips oneDark's own background so the editor blends with
@@ -253,6 +274,8 @@ interface Props {
 
 export interface RawEditorHandle {
   revealLine: (line: number) => void
+  getScrollElement: () => HTMLElement | undefined
+  getSourceLineOffsets: (lines: number[]) => Array<number | undefined>
 }
 
 export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
@@ -273,11 +296,23 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
   const isMarkdown = treatAsMarkdown || isMdFileName(fileName)
   const [lineWrap, setLineWrap] = useState(() => isMarkdown)
   const [copied, setCopied] = useState(false)
-  const [emojiOpen, setEmojiOpen] = useState(false)
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
+  const [compactToolbar, setCompactToolbar] = useState(false)
 
   useEffect(() => {
     onChangeRef.current = onChange
   })
+
+  useEffect(() => {
+    const pane = containerRef.current?.parentElement
+    if (!isMarkdown || !pane) return
+    const update = () => setCompactToolbar(pane.clientWidth < 480)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(pane)
+    return () => observer.disconnect()
+  }, [isMarkdown])
 
   // Initialise editor once on mount
   useEffect(() => {
@@ -293,7 +328,10 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
             EditorState.phrases.of(Object.fromEntries(codeMirrorPhrases.map((phrase) => [phrase, t(phrase)]))),
             placeholder ? editorPlaceholder(placeholder) : [],
           ]),
-          langCompartmentRef.current.of(getLanguage(fileName, isMarkdown)),
+          langCompartmentRef.current.of([
+            getLanguage(fileName, isMarkdown),
+            isMarkdown ? markdownSourceTheme : codeSourceTheme,
+          ]),
           wrapCompartmentRef.current.of(lineWrap ? EditorView.lineWrapping : []),
           shortcutCompartmentRef.current.of(
             isMarkdown
@@ -306,6 +344,10 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
             ? [oneDark, darkOverride, inlineCodeHighlighting, headingHighlighting, darkHeadingTheme]
             : [lightTheme, defaultHighlighting, inlineCodeHighlighting, headingHighlighting, headingTheme]),
           EditorView.updateListener.of((update) => {
+            const undoAvailable = undoDepth(update.state) > 0
+            const redoAvailable = redoDepth(update.state) > 0
+            if ((undoDepth(update.startState) > 0) !== undoAvailable) setCanUndo(undoAvailable)
+            if ((redoDepth(update.startState) > 0) !== redoAvailable) setCanRedo(redoAvailable)
             // Only fire onChange for user-initiated edits (typing, paste, undo, etc.).
             // Programmatic dispatches (content sync on mode switch) have no userEvent
             // annotation and must NOT trigger onChange — that would spuriously mark the
@@ -363,7 +405,10 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
     if (!viewRef.current) return
     viewRef.current.dispatch({
       effects: [
-        langCompartmentRef.current.reconfigure(getLanguage(fileName, isMarkdown)),
+        langCompartmentRef.current.reconfigure([
+          getLanguage(fileName, isMarkdown),
+          isMarkdown ? markdownSourceTheme : codeSourceTheme,
+        ]),
         shortcutCompartmentRef.current.reconfigure(
           isMarkdown
             ? [keymap.of(markdownFormattingKeymap), markdownHeadingShortcuts]
@@ -432,6 +477,16 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
   }
 
   useImperativeHandle(ref, () => ({
+    getScrollElement: () => viewRef.current?.scrollDOM,
+    getSourceLineOffsets(lines) {
+      const view = viewRef.current
+      if (!view) return []
+      const { doc } = view.state
+      const padding = view.documentPadding.top
+      return lines.map(line => Number.isSafeInteger(line) && line > 0 && line <= doc.lines
+        ? padding + view.lineBlockAt(doc.line(line).from).top
+        : undefined)
+    },
     revealLine(line: number) {
       const view = viewRef.current
       if (!view) return
@@ -447,12 +502,49 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
   }), [])
 
   const toolbarButtonClass =
-    "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors enabled:hover:bg-accent enabled:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-[0.35] data-[state=open]:bg-accent data-[state=open]:text-foreground"
+  const runHistory = (command: typeof undo) => {
+    const view = viewRef.current
+    if (view && command(view)) view.focus()
+  }
+  const selectHeading = (level: number) => {
+    if (viewRef.current) applyMarkdownHeading(viewRef.current, level)
+  }
+  const keepEditorFocus = (event: Event) => {
+    if (document.activeElement === viewRef.current?.contentDOM) event.preventDefault()
+  }
+  const headingShiftItems = (
+    <>
+      <DropdownMenu.Item className={headingShiftItemClass} onSelect={() => shiftHeadings("promote")}>
+        <ArrowUp size={14} strokeWidth={1.8} aria-hidden="true" />
+        {t("Promote headings")}
+      </DropdownMenu.Item>
+      <DropdownMenu.Item className={headingShiftItemClass} onSelect={() => shiftHeadings("demote")}>
+        <ArrowDown size={14} strokeWidth={1.8} aria-hidden="true" />
+        {t("Demote headings")}
+      </DropdownMenu.Item>
+    </>
+  )
+  const formatButton = ([action, label, Icon]: typeof textStyleActions[number] | typeof fullFormattingGroups[number][number]) => {
+    const shortcut = shortcutLabels[action]
+    return (
+      <button
+        key={action}
+        type="button"
+        data-tooltip={shortcut ? `${t(label)} (⌘/Ctrl+${shortcut})` : t(label)}
+        aria-label={t("Insert {0}", [t(label)])}
+        className={toolbarButtonClass}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => insertMarkdown(action)}>
+        <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+      </button>
+    )
+  }
   const editorActions = (
     <div className="markdown-toolbar-editor-actions ml-auto flex shrink-0 items-center gap-1 pl-2 text-xs text-muted-foreground">
-      <DropdownMenu.Root>
+      <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
-          <button type="button" aria-label={t("Source options")} title={t("Source options")} className={toolbarButtonClass}>
+          <button type="button" aria-label={t("Source options")} data-tooltip={t("Source options")} className={toolbarButtonClass}>
             <MoreHorizontal size={14} />
           </button>
         </DropdownMenu.Trigger>
@@ -503,170 +595,162 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
   return (
     <div className="raw-editor h-full flex flex-col">
       {isMarkdown ? (
-        <>
-          <div
-            role="toolbar"
-            aria-label={t("Markdown formatting")}
-            className="markdown-toolbar flex min-h-10 shrink-0 items-center gap-0.5 overflow-x-hidden px-3 py-1">
-            {primaryMarkdownActions.map(([action, label, Icon], index) => (
-              <span key={action} className="contents">
-                {index === 3 && (
-                  <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-                )}
-                <button
-                  type="button"
-                  title={
-                    action === "bold"
-                      ? t("Bold (Cmd+B / Ctrl+B)")
-                      : t(label)
-                  }
-                  aria-label={t("Insert {0}", [t(label)])}
-                  className={toolbarButtonClass}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => insertMarkdown(action)}>
-                  <Icon size={14} strokeWidth={1.8} />
-                </button>
+        <div
+          role="toolbar"
+          aria-label={t("Markdown formatting")}
+          className={`markdown-toolbar relative z-10 flex min-h-10 shrink-0 items-center gap-0.5 py-1.5 ${compactToolbar ? "flex-wrap px-1.5" : "px-3"}`}>
+          {!compactToolbar && (
+            <>
+              <button
+                type="button"
+                aria-label={t("Undo")}
+                data-tooltip={t("Undo") + " (⌘/Ctrl+Z)"}
+                className={toolbarButtonClass}
+                disabled={!canUndo}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => runHistory(undo)}>
+                <Undo2 size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("Redo")}
+                data-tooltip={t("Redo") + " (⌘/Ctrl+Shift+Z)"}
+                className={toolbarButtonClass}
+                disabled={!canRedo}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => runHistory(redo)}>
+                <Redo2 size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+              {toolbarSeparator}
+            </>
+          )}
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                data-tooltip={t("Heading")}
+                aria-label={t("Heading")}
+                className={toolbarButtonClass + " !w-auto gap-0.5 px-1.5 text-sm font-semibold"}>
+                H <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={4} className={editorMenuClass} onCloseAutoFocus={keepEditorFocus}>
+                {headingActions.map(([level, label]) => (
+                  <DropdownMenu.Item key={level} className={editorMenuItemClass} onSelect={() => selectHeading(level)}>
+                    <strong aria-hidden="true" className="w-6 text-xs font-semibold text-muted-foreground">H{level}</strong>
+                    {t(label)}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          {toolbarSeparator}
+          {textStyleActions.map(formatButton)}
+          <span data-toolbar-narrow-only>
+            {[quoteAction, dividerAction].map(formatButton)}
+          </span>
+          <span data-toolbar-additional className="contents">
+            {fullFormattingGroups.map((group) => (
+              <span key={group[0][0]} className="contents">
+                {toolbarSeparator}
+                {group.map(formatButton)}
               </span>
             ))}
-            <span data-toolbar-additional className="contents">
-              <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-              {additionalMarkdownActions.map(([action, label, Icon], index) => (
-                <span key={action} className="contents">
-                  {(index === 1 || index === 5 || index === 8) && (
-                    <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-                  )}
-                  <button
-                    type="button"
-                    title={t(label)}
-                    aria-label={t("Insert {0}", [t(label)])}
-                    className={toolbarButtonClass}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => insertMarkdown(action)}>
-                    <Icon size={14} strokeWidth={1.8} />
-                  </button>
-                </span>
-              ))}
-            </span>
-            <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-            <button
-              type="button"
-              title={t("Common emoji")}
-              aria-label={t("Show common emoji")}
-              aria-expanded={emojiOpen}
-              className={`${toolbarButtonClass} ${emojiOpen ? "bg-accent text-foreground" : ""}`}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setEmojiOpen((open) => !open)}>
-              <SmilePlus size={14} strokeWidth={1.8} />
-            </button>
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button
-                  type="button"
-                  title={t("GitHub alerts")}
-                  aria-label={t("Insert GitHub alert")}
-                  className={toolbarButtonClass}>
-                  <MessageSquareWarning size={14} strokeWidth={1.8} />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="start"
-                  sideOffset={4}
-                  style={{ minWidth: "10rem", zIndex: 99999 }}
-                  className="rounded-md border bg-background p-1 text-foreground shadow-md">
-                  {githubAlertActions.map(([action, label, Icon]) => (
-                    <DropdownMenu.Item
-                      key={action}
-                      className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
-                      onSelect={() => insertMarkdown(action)}>
-                      <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
-                      {t(label)}
+          </span>
+          {toolbarSeparator}
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger asChild>
+              <button type="button" data-tooltip={t("Callout")} aria-label={t("Callout")} className={toolbarButtonClass}>
+                <MessageSquareWarning size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={4} className={editorMenuClass} onCloseAutoFocus={keepEditorFocus}>
+                {githubAlertActions.map(([action, label, Icon]) => (
+                  <DropdownMenu.Item key={action} className={editorMenuItemClass} onSelect={() => insertMarkdown(action)}>
+                    <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+                    {t(label)}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          <EditorEmojiPicker buttonClassName={toolbarButtonClass} insert={insertEmoji} />
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                data-tooltip={t("Heading actions")}
+                data-toolbar-additional
+                aria-label={t("Heading actions")}
+                className={toolbarButtonClass}>
+                <ListChevronsUpDown size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="start"
+                sideOffset={4}
+                className="z-[99999] min-w-44 rounded-md border bg-background p-1 text-foreground shadow-md"
+                onCloseAutoFocus={keepEditorFocus}>
+                {headingShiftItems}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          <DropdownMenu.Root modal={false}>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                data-tooltip={t("More formatting")}
+                aria-label={t("More formatting")}
+                className={"markdown-toolbar-more " + toolbarButtonClass}>
+                <MoreHorizontal size={14} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={4} className={editorMenuClass} onCloseAutoFocus={keepEditorFocus}>
+                {compactToolbar && (
+                  <DropdownMenu.Group>
+                    <DropdownMenu.Item disabled={!canUndo} onSelect={() => runHistory(undo)} className={editorMenuItemClass + " data-[disabled]:opacity-[0.35]"}>
+                      <Undo2 size={14} aria-hidden="true" />
+                      {t("Undo")}
                     </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button
-                  type="button"
-                  title={t("Heading actions")}
-                  aria-label={t("Heading actions")}
-                  className={toolbarButtonClass}>
-                  <ListChevronsUpDown size={14} strokeWidth={1.8} />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="start"
-                  sideOffset={4}
-                  style={{ minWidth: "11rem", zIndex: 99999 }}
-                  className="rounded-md border bg-background p-1 text-foreground shadow-md">
-                  <DropdownMenu.Item
-                    className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
-                    onSelect={() => shiftHeadings("promote")}>
-                    <ArrowUp size={14} strokeWidth={1.8} />
-                    {t("Promote headings")}</DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
-                    onSelect={() => shiftHeadings("demote")}>
-                    <ArrowDown size={14} strokeWidth={1.8} />
-                    {t("Demote headings")}</DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger asChild>
-                <button
-                  type="button"
-                  title={t("More formatting")}
-                  aria-label={t("More formatting")}
-                  className={`markdown-toolbar-more ${toolbarButtonClass}`}>
-                  <MoreHorizontal size={14} strokeWidth={1.8} />
-                </button>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content
-                  align="start"
-                  sideOffset={4}
-                  style={{ minWidth: "11rem", zIndex: 99999 }}
-                  className="rounded-md border bg-background p-1 text-foreground shadow-md">
-                  {additionalMarkdownActions.map(([action, label, Icon]) => (
-                    <DropdownMenu.Item
-                      key={action}
-                      className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
-                      onSelect={() => insertMarkdown(action)}>
-                      <Icon size={14} strokeWidth={1.8} />
-                      {t(label)}
+                    <DropdownMenu.Item disabled={!canRedo} onSelect={() => runHistory(redo)} className={editorMenuItemClass + " data-[disabled]:opacity-[0.35]"}>
+                      <Redo2 size={14} aria-hidden="true" />
+                      {t("Redo")}
                     </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu.Root>
-            {editorActions}
-          </div>
-          {emojiOpen && (
-            <div
-              role="group"
-              aria-label={t("Common emoji")}
-              className="flex min-h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-border/60 bg-muted/30 px-3 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <span className="mr-1 shrink-0 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                {t("Insert")}</span>
-              {commonEmojis.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  title={t("Insert {0}", [emoji])}
-                  aria-label={t("Insert {0}", [emoji])}
-                  className="flex h-7 w-8 shrink-0 items-center justify-center rounded-md text-base transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => insertEmoji(emoji)}>
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+                  </DropdownMenu.Group>
+                )}
+                {overflowFormattingGroups.map((group, index) => (
+                  <DropdownMenu.Group key={group[0][0]}>
+                    {(compactToolbar || index > 0) && <DropdownMenu.Separator className="my-1 border-t" />}
+                    {group.map(([action, label, Icon]) => (
+                      <DropdownMenu.Item key={action} className={editorMenuItemClass} onSelect={() => insertMarkdown(action)}>
+                        <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+                        {t(label)}
+                      </DropdownMenu.Item>
+                    ))}
+                  </DropdownMenu.Group>
+                ))}
+                <DropdownMenu.Separator className="my-1 border-t" />
+                <DropdownMenu.Sub>
+                  <DropdownMenu.SubTrigger className={`${editorMenuItemClass} data-[state=open]:bg-accent`}>
+                    <ListChevronsUpDown size={14} strokeWidth={1.8} aria-hidden="true" />
+                    {t("Heading actions")}
+                    <ChevronRight size={14} className="ml-auto shrink-0" aria-hidden="true" />
+                  </DropdownMenu.SubTrigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.SubContent sideOffset={4} alignOffset={-4} className={editorMenuClass}>
+                      {headingShiftItems}
+                    </DropdownMenu.SubContent>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Sub>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+          {editorActions}
+        </div>
       ) : (
         <div
           role="toolbar"
@@ -683,7 +767,7 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
       <div
         ref={containerRef}
         aria-label={isMarkdown ? t("Markdown editor") : t("Code editor")}
-        className="flex-1 min-h-0 pt-2 text-sm [&_.cm-editor]:h-full [&_.cm-editor]:outline-none [&_.cm-editor]:!bg-transparent [&_.cm-scroller]:overflow-auto [&_.cm-scroller]:!bg-transparent"
+        className={`flex-1 min-h-0 text-sm [&_.cm-editor]:h-full [&_.cm-editor]:outline-none [&_.cm-editor]:!bg-transparent [&_.cm-scroller]:overflow-auto [&_.cm-scroller]:!bg-transparent ${isMarkdown ? "" : "pt-2"}`}
       />
     </div>
   )

@@ -1,5 +1,6 @@
 import { t, tRich } from "~lib/i18n"
 import { useInterfaceLanguage } from "~hooks/use-interface-language"
+import { installControlTooltips } from "~lib/control-tooltip"
 import {
   Bot,
   ExternalLink,
@@ -76,6 +77,7 @@ async function fileExists(url: string) {
 }
 
 export default function Popup() {
+  useEffect(() => installControlTooltips(document), [])
   const { language, ready: languageReady } = useInterfaceLanguage()
   const [hasFileAccess, setHasFileAccess] = useState<boolean | null>(null)
   const [localhostOrigin, setLocalhostOrigin] = useState<string | null>(null)
@@ -396,7 +398,7 @@ export default function Popup() {
                   <span className="review-head">
                     <span
                       className={entry.kind === "localhost" ? "review-name mono" : "review-name"}
-                      title={entry.key}>
+                      data-tooltip={entry.key}>
                       {entry.label}
                     </span>
                     <span className="review-count">
@@ -422,7 +424,7 @@ export default function Popup() {
                       <span>{tRich(description, <b>{t(action)}</b>, ...(keys ? [<Keys keys={keys} />] : []))}</span>
                     </div>
                   ))}
-                  <button className="primary-button open-guide-draft" title={unsavedDraft?.title || undefined} onClick={openDraft}>
+                  <button className="primary-button open-guide-draft" data-tooltip={unsavedDraft?.title || undefined} onClick={openDraft}>
                     <DraftIcon size={14} strokeWidth={1.8} />
                     {draftLabel}</button>
                   {LOCALHOST_REVIEW_ENABLED && (
@@ -441,7 +443,7 @@ export default function Popup() {
 
           <div className="popup-footer">
             {!editingUnsavedDraft && !showOpenGuide && <>
-              <button className="footer-link" title={unsavedDraft?.title || undefined} onClick={openDraft}>
+              <button className="footer-link" data-tooltip={unsavedDraft?.title || undefined} onClick={openDraft}>
                 <DraftIcon size={13} strokeWidth={1.8} />
                 {draftLabel}</button>
               <span className="footer-dot">·</span>

@@ -110,7 +110,7 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   const copyLabel = md.utils.escapeHtml(t("Copy code"))
   const classes = `code-block${label ? "" : " code-block-plain"}${wrapped ? " code-block-wrapped" : ""}`
 
-  return `<div class="${classes}"${sourceAttr}><div class="code-block-header"><span class="code-block-lang">${label}</span><div class="code-block-actions"><button type="button" class="code-block-wrap" aria-label="${wrapLabel}" title="${wrapLabel}" aria-pressed="${wrapped}" disabled>${WRAP_ICON}</button><button type="button" class="code-block-copy" aria-label="${copyLabel}" title="${copyLabel}" disabled>${COPY_ICON}</button></div></div>${fence}</div>`
+  return `<div class="${classes}"${sourceAttr}><div class="code-block-header"><span class="code-block-lang">${label}</span><div class="code-block-actions"><button type="button" class="code-block-wrap" aria-label="${wrapLabel}" aria-pressed="${wrapped}" disabled>${WRAP_ICON}</button><button type="button" class="code-block-copy" aria-label="${copyLabel}" disabled>${COPY_ICON}</button></div></div>${fence}</div>`
 }
 
 // Display math: `$$` opens a block that ends at the first line ending in `$$`.
@@ -152,6 +152,27 @@ md.block.ruler.before("fence", "math_block", (state, startLine, endLine, silent)
 
 md.renderer.rules.math_block = (tokens, idx) =>
   renderMathBlock(tokens[idx].content, tokens[idx].attrGet("data-source-line"))
+
+// Parenthesized TeX must run before Markdown's backslash escape rule.
+md.inline.ruler.before("escape", "math_inline_parentheses", (state, silent) => {
+  const start = state.pos
+  if (!state.src.startsWith("\\(", start)) return false
+  let end = start + 2
+  while ((end = state.src.indexOf("\\)", end)) !== -1) {
+    let precedingSlashes = 0
+    for (let i = end - 1; i >= start + 2 && state.src[i] === "\\"; i--) precedingSlashes++
+    if (precedingSlashes % 2 === 0) break
+    end += 2
+  }
+  if (end <= start + 2 || end + 2 > state.posMax) return false
+  if (!silent) {
+    const token = state.push("math_inline", "math", 0)
+    token.content = state.src.slice(start + 2, end)
+    token.meta = { displayMode: false }
+  }
+  state.pos = end + 2
+  return true
+})
 
 // Inline math: `$...$` must not start or end with whitespace and the closing
 // `$` must not precede a digit, so currency like "$5 and $10" stays text.
@@ -659,18 +680,37 @@ md.core.ruler.push("source_lines", (state) => {
 export function sanitizeRenderedMarkdown(html: string): string {
   return DOMPurify.sanitize(html, {
     ADD_ATTR: ["data-wikilink", "data-source-line", "data-embed-src"],
+    FORBID_ATTR: ["data-tooltip"],
     FORBID_TAGS: ["style"],
   })
 }
 
-// An image line that stands alone and names a local `.html` file becomes an
-// HTML Embed. Runs after source_lines so the paragraph's line carries over.
-md.core.ruler.push("html_embeds", (state) => {
+// Runs after source_lines so an HTML Embed inherits its paragraph's source line.
+md.core.ruler.push("media_paragraphs", (state) => {
   const tokens = state.tokens
   for (let index = 0; index + 2 < tokens.length; index++) {
     const [open, inline, close] = tokens.slice(index, index + 3)
     if (open.type !== "paragraph_open" || inline.type !== "inline" || close.type !== "paragraph_close") continue
     const children = (inline.children ?? []).filter((child) => child.type !== "softbreak" && !(child.type === "text" && !child.content.trim()))
+    if (children.length > 1) {
+      let cursor = 0
+      let imageCount = 0
+      while (cursor < children.length) {
+        if (children[cursor].type === "image") {
+          cursor++
+        } else if (children[cursor].type === "link_open" && children[cursor + 1]?.type === "image" &&
+          children[cursor + 2]?.type === "link_close") {
+          cursor += 3
+        } else {
+          break
+        }
+        imageCount++
+      }
+      if (cursor === children.length && imageCount > 1) open.attrJoin("class", "markdown-image-row")
+      continue
+    }
+
+    // An image pointing at a local HTML file becomes an HTML Embed when it is alone.
     const image = children.length === 1 && children[0].type === "image" ? children[0] : null
     const src = image?.attrGet("src") ?? ""
     if (!image || !isHtmlEmbedPath(src)) continue

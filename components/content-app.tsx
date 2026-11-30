@@ -195,9 +195,7 @@ export function FileRenderer({
   }
   const previewEnhancementRef = useRef<number | null>(null)
   const previewScrollRef = useRef<HTMLDivElement>(null)
-  const pendingPreviewSourceLineRef = useRef<number | null>(null)
   const pendingRevealSourceLineRef = useRef<number | null>(null)
-  const previewFollowPausedRef = useRef(false)
   const diskLastModifiedRef = useRef<number>(0)
   const diskContentRef = useRef<string | null>(initialContent)
   const {
@@ -428,13 +426,11 @@ export function FileRenderer({
     await doSave(draftRef.current, fileUrlRef.current)
   }
 
-  const handleDraftChange = (value: string, sourceLine: number) => {
+  const handleDraftChange = (value: string) => {
     reload.clearReloadChanges()
     setDraft(value)
     draftRef.current = value
     if (isSplitView) {
-      pendingPreviewSourceLineRef.current = sourceLine
-      previewFollowPausedRef.current = false
       previewSchedulerRef.current?.schedule(() => {
         setContent(draftRef.current)
       })
@@ -471,8 +467,6 @@ export function FileRenderer({
     previewEnhancementSchedulerRef,
     readabilitySections: readability.readabilitySections,
     readabilityMounts: readability.readabilityMounts,
-    previewFollowPausedRef,
-    pendingPreviewSourceLineRef,
     previewScrollRef,
     numberHeadings,
     previewVisible,
@@ -910,7 +904,6 @@ export function FileRenderer({
         adjustSplitBy={split.adjustSplitBy}
         previewScrollRef={previewScrollRef}
         previewVisible={previewVisible}
-        previewFollowPausedRef={previewFollowPausedRef}
         captureReviewSelection={selection.captureReviewSelection}
         reviewCommentIdAtPoint={highlights.reviewCommentIdAtPoint}
         importedReviewCommentIdAtPoint={highlights.importedReviewCommentIdAtPoint}
@@ -985,7 +978,7 @@ export function FileRenderer({
         setActiveHeadingId={setActiveHeadingId}
       />
       {(reload.diskChanged || reload.hasReloadChanges || reload.reloadLoading || reload.reloadNoticeOpen) && (
-        <div className="pointer-events-none absolute bottom-5 left-0 z-40 print:hidden" style={{ right: overlay.reviewOverlayDocked ? overlay.reviewDockWidth : 0 }}>
+        <div className="pointer-events-none absolute bottom-5 left-0 z-40 flex justify-end print:hidden" style={{ right: overlay.reviewOverlayDocked ? overlay.reviewDockWidth : 0 }}>
           <div style={{ width: isSplitView ? `${split.previewPercent}%` : "100%" }}>
             <div className="flex justify-center px-4 xl:mr-[var(--reload-outline-width)]" style={{ "--reload-outline-width": `${outlineShown && previewVisible ? rightSidebarWidth : 0}px` } as React.CSSProperties}>
               <ContentReloadBar

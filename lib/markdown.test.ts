@@ -569,6 +569,12 @@ describe("task list rendering", () => {
 })
 
 describe("math rendering", () => {
+  it("renders parenthesized inline math while preserving escaped delimiters and code", () => {
+    expect(md.render("公式 \\(E=mc^2\\)")).toContain('<annotation encoding="application/x-tex">E=mc^2</annotation>')
+    expect(md.render("\\\\(x\\\\)")).not.toContain("katex")
+    expect(md.render("`\\(x\\)`")).not.toContain("katex")
+    expect(md.render("\\(unclosed")).not.toContain("katex")
+  })
   it("renders inline $...$ math with KaTeX", () => {
     const html = md.render("Euler: $e^{i\\pi} + 1 = 0$.")
     expect(html).toContain('<span class="katex">')
@@ -614,7 +620,28 @@ describe("math rendering", () => {
   })
 })
 
+describe("Markdown image rows", () => {
+  it("keeps multiple images in the same image-only paragraph, including links", () => {
+    const container = document.createElement("div")
+    container.innerHTML = sanitizeRenderedMarkdown(md.render(
+      "![first](first.png) [![second](second.png)](second.png)\n\n![single](single.png)\n\nText ![third](third.png) ![fourth](fourth.png)",
+    ))
+
+    const rows = container.querySelectorAll(".markdown-image-row")
+    expect(rows).toHaveLength(1)
+    expect(rows[0].querySelector("img")?.getAttribute("alt")).toBe("first")
+    expect(rows[0].querySelector("a > img")?.getAttribute("alt")).toBe("second")
+    expect(rows[0].querySelector("a")?.getAttribute("href")).toBe("second.png")
+  })
+})
+
 describe("Rendered Markdown sanitizing", () => {
+  it("reserves markup for extension tooltips while keeping document titles", () => {
+    const html = sanitizeRenderedMarkdown(md.render('<button data-tooltip="Extension prompt" title="Document hint">Example</button>'))
+    expect(html).not.toContain("data-tooltip")
+    expect(html).toContain('title="Document hint"')
+  })
+
   it("drops <style>, including inside inline SVG, and keeps embed attributes", () => {
     const html = sanitizeRenderedMarkdown(md.render([
       "# Title",

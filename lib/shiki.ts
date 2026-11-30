@@ -35,6 +35,16 @@ import {
 
 let _promise: ReturnType<typeof createHighlighterCore> | null = null
 
+// Shiki has no SVG grammar; SVG is XML, so highlight it with the XML grammar.
+const LANGUAGE_ALIASES: Record<string, string> = {
+  svg: "xml",
+}
+
+function resolveHighlightLanguage(lang: string, loaded: Set<string>): string {
+  const resolved = LANGUAGE_ALIASES[lang] ?? lang
+  return loaded.has(resolved) ? resolved : "text"
+}
+
 function getHighlighter() {
   if (!_promise) {
     _promise = createHighlighterCore({
@@ -91,6 +101,8 @@ export async function highlightCodeBlocks(container: HTMLElement): Promise<void>
     return
   }
 
+  const loadedLanguages = new Set(hl.getLoadedLanguages())
+
   for (const codeEl of blocks) {
     const pre = codeEl.parentElement
     if (!pre) continue
@@ -103,10 +115,11 @@ export async function highlightCodeBlocks(container: HTMLElement): Promise<void>
     if (lang === "mermaid" || lang === "vega-lite") continue
 
     const code = codeEl.textContent ?? ""
+    const highlightLang = resolveHighlightLanguage(lang, loadedLanguages)
 
     try {
       const highlighted = hl.codeToHtml(code, {
-        lang,
+        lang: highlightLang,
         themes: { light: "github-light", dark: "github-dark" },
         defaultColor: false
       })
@@ -134,7 +147,7 @@ export async function highlightCodeBlocks(container: HTMLElement): Promise<void>
       const copyBtn = document.createElement("button")
       copyBtn.className = "code-block-copy"
       copyBtn.setAttribute("aria-label", t("Copy code"))
-      copyBtn.title = t("Copy code")
+      copyBtn.dataset.tooltip = t("Copy code")
       copyBtn.innerHTML = COPY_ICON
       copyBtn.addEventListener("click", () => {
         navigator.clipboard.writeText(code).then(() => {
@@ -159,7 +172,7 @@ export async function highlightCodeBlocks(container: HTMLElement): Promise<void>
         container.querySelectorAll<HTMLButtonElement>(".code-block-wrap").forEach((button) => {
           button.setAttribute("aria-label", wrapLabel)
           button.setAttribute("aria-pressed", String(wrapped))
-          button.title = wrapLabel
+          button.dataset.tooltip = wrapLabel
         })
       }
       wrapBtn.addEventListener("click", () => {

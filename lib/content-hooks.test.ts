@@ -17,7 +17,7 @@ import {
 import { useContentReviewPrompt,useReviewPromptActivity } from "../hooks/use-content-review-prompt"
 import { useContentSave } from "../hooks/use-content-save"
 import { useContentSelection } from "../hooks/use-content-selection"
-import { useContentSplitPane } from "../hooks/use-content-split-pane"
+import { connectSplitScroll,useContentSplitPane } from "../hooks/use-content-split-pane"
 import { readFileFromDisk } from "./file-reload"
 import { SPLIT_PERCENT_STORAGE_KEY } from "./markdown-mode"
 import type { ReadabilityResult } from "./readability"
@@ -258,6 +258,75 @@ describe("useContentSplitPane", () => {
     expect(storage.data[SPLIT_PERCENT_STORAGE_KEY]).toBe(60)
     act(() => result.current.split.adjustSplitBy(50))
     expect(result.current.split.previewPercent).toBe(68)
+  })
+
+  it("measures the preview width from the right edge during a drag", () => {
+    const { result } = renderHook(useSplitWithSidebars, { isSplitView: true })
+    ;(result.current.split.splitContainerRef as { current: HTMLDivElement }).current =
+      elementWithWidth(1000) as HTMLDivElement
+    act(() => result.current.split.updateSplitFromClientX(600))
+    expect(result.current.split.previewPercent).toBe(40)
+  })
+
+  it("keeps both panes at the same scroll progress without feeding rounded positions back", () => {
+    const source = document.createElement("div")
+    const preview = document.createElement("div")
+    Object.defineProperties(source, { scrollHeight: { value: 1200 }, clientHeight: { value: 200 } })
+    Object.defineProperties(preview, { scrollHeight: { value: 400 }, clientHeight: { value: 200 } })
+    const scroll = (pane: HTMLElement, top: number) => {
+      pane.scrollTop = top
+      pane.dispatchEvent(new Event("scroll"))
+    }
+    const connection = connectSplitScroll(source, preview, () => [], () => true)
+
+    scroll(source, 333)
+    expect(preview.scrollTop).toBe(67)
+    preview.dispatchEvent(new Event("scroll"))
+    expect(source.scrollTop).toBe(333)
+
+    scroll(preview, 160)
+    expect(source.scrollTop).toBe(800)
+    connection.disconnect()
+    scroll(preview, 200)
+    expect(source.scrollTop).toBe(800)
+  })
+
+  it("aligns the same Markdown block in either direction despite unequal block heights", () => {
+    const source = document.createElement("div")
+    const preview = document.createElement("div")
+    Object.defineProperties(source, { scrollHeight: { value: 1200 }, clientHeight: { value: 200 } })
+    Object.defineProperties(preview, { scrollHeight: { value: 1500 }, clientHeight: { value: 200 } })
+    preview.innerHTML = '<p data-source-line="7"></p><h2 data-source-line="15"></h2><h2 data-source-line="22"></h2>'
+    const previewOffsets = [100, 600, 1000]
+    preview.querySelectorAll("[data-source-line]").forEach((marker, index) => {
+      marker.getBoundingClientRect = () => new DOMRect(0, previewOffsets[index] - preview.scrollTop, 100, 20)
+      marker.getClientRects = () => [marker.getBoundingClientRect()] as unknown as DOMRectList
+    })
+    const sourceOffsets = new Map([[7, 100], [15, 300], [22, 600]])
+    let previewIsCurrent = true
+    const connection = connectSplitScroll(source, preview, lines => lines.map(line => sourceOffsets.get(line)), () => previewIsCurrent)
+    const scroll = (pane: HTMLElement, top: number) => {
+      pane.scrollTop = top
+      pane.dispatchEvent(new Event("scroll"))
+    }
+
+    scroll(source, 300)
+    expect(preview.scrollTop).toBe(600)
+    preview.dispatchEvent(new Event("scroll"))
+    expect(source.scrollTop).toBe(300)
+
+    scroll(preview, 800)
+    expect(source.scrollTop).toBe(450)
+    previewIsCurrent = false
+    scroll(source, 600)
+    expect(preview.scrollTop).toBe(800)
+    previewIsCurrent = true
+    connection.syncFromSource()
+    expect(preview.scrollTop).toBe(1000)
+
+    scroll(source, 1000)
+    expect(preview.scrollTop).toBe(1300)
+    connection.disconnect()
   })
 })
 

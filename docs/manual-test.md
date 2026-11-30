@@ -43,6 +43,10 @@ pull request or review response.
 
 - [ ] Open a local `.md` file in Chrome. With fresh preferences, it opens in
   Preview. Check headings, code highlighting, diagrams, math, links, and images.
+- [ ] Put two large images in one Markdown paragraph and put a third image in
+  a separate paragraph. In Preview and Split, verify that the first two stay
+  side by side as the pane narrows and the third keeps its own row. Wrap one
+  of the first two in a link and verify that it opens the link.
 - [ ] Switch between Preview, Source, and Split. An edit survives mode changes;
   Split updates its rendered pane while typing.
 - [ ] Open a disposable `.md.txt` file and confirm the Markdown suggestion
@@ -100,8 +104,8 @@ pull request or review response.
   Review and the second leaves Zen mode; docked Review reaches the window top.
   In Source, Escape with a selection collapses it first. Open another file from
   the file tree, quick switcher, or an ordinary link, and reload: Zen mode stays
-  on. A new tab starts with it off.
-  Leaving restores the sidebars, and the saved Outline choice is unchanged.
+  on. A local file in a new tab starts in Zen mode. Exit and reload the same
+  tab to confirm that the sidebars stay visible and the saved Outline choice is unchanged.
 - [ ] Check the outline, heading navigation, light/dark themes, and narrow windows.
 - [ ] Open Print or PDF Export with Zen mode off, then with Zen mode on and its
   toolbar revealed. The print preview contains the document without Markside's

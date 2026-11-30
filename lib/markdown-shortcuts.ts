@@ -57,6 +57,14 @@ export const markdownFormattingKeymap: readonly KeyBinding[] = [
     key: "Mod-b",
     run: (view) => applyMarkdownEdit(view, "bold"),
   },
+  {
+    key: "Mod-i",
+    run: (view) => applyMarkdownEdit(view, "italic"),
+  },
+  {
+    key: "Mod-k",
+    run: (view) => applyMarkdownEdit(view, "link"),
+  },
 ]
 
 export type HeadingShiftDirection = "promote" | "demote"
@@ -133,7 +141,7 @@ export function shiftMarkdownHeadings(
   return true
 }
 
-function applyMarkdownHeading(view: EditorView, level: number): boolean {
+export function applyMarkdownHeading(view: EditorView, level: number): boolean {
   const selection = view.state.selection.main
   const firstLine = view.state.doc.lineAt(selection.from)
   const lastPosition =

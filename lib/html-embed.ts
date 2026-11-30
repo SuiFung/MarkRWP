@@ -139,7 +139,7 @@ function createButton(action: string, label: string, icon: string) {
   button.className = "mermaid-control mermaid-control-icon"
   button.dataset.embedAction = action
   button.setAttribute("aria-label", t(label))
-  button.title = t(label)
+  button.dataset.tooltip = t(label)
   button.innerHTML = icon
   return button
 }
@@ -152,7 +152,7 @@ function setExpanded(figure: HTMLElement, expanded: boolean) {
   const label = expanded ? t("Close expanded embed") : t("Expand embed")
   button.innerHTML = expanded ? CLOSE_ICON : EXPAND_ICON
   button.setAttribute("aria-label", label)
-  button.title = label
+  button.dataset.tooltip = label
   button.setAttribute("aria-pressed", String(expanded))
 }
 

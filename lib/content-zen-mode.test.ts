@@ -43,12 +43,13 @@ describe("useContentZenMode", () => {
     editor.className = "cm-editor"
     editor.setAttribute("contenteditable", "true")
     document.body.append(editor)
-    expect(press(".", { metaKey: true }, editor).defaultPrevented).toBe(true)
     expect(hook.result.current.zenMode).toBe(true)
+    expect(press(".", { metaKey: true }, editor).defaultPrevented).toBe(true)
+    expect(hook.result.current.zenMode).toBe(false)
     press(".", { ctrlKey: true })
-    expect(hook.result.current.zenMode).toBe(false)
+    expect(hook.result.current.zenMode).toBe(true)
     press(".", { ctrlKey: true, shiftKey: true })
-    expect(hook.result.current.zenMode).toBe(false)
+    expect(hook.result.current.zenMode).toBe(true)
     hook.unmount()
   })
 
@@ -119,6 +120,7 @@ describe("useContentZenMode", () => {
   it("shows the top-edge cue only while the pointer is near the top", () => {
     const hook = renderHook(useZen, { escapeClosesPanel: false })
     const move = (clientY: number) => act(() => { document.dispatchEvent(new MouseEvent("pointermove", { clientY })) })
+    act(() => hook.result.current.setZenMode(false))
     move(20)
     expect(hook.result.current.pointerNearTop).toBe(false)
     act(() => hook.result.current.setZenMode(true))
@@ -129,9 +131,9 @@ describe("useContentZenMode", () => {
     hook.unmount()
   })
 
-  it("remembers Zen mode for the tab across page loads", () => {
+  it("opens a new file tab in Zen mode and remembers the tab's choice across page loads", () => {
     const first = renderHook(useZen, { escapeClosesPanel: false })
-    act(() => first.result.current.setZenMode(true))
+    expect(first.result.current.zenMode).toBe(true)
     first.unmount()
     const reloaded = renderHook(useZen, { escapeClosesPanel: false })
     expect(reloaded.result.current.zenMode).toBe(true)
@@ -145,8 +147,6 @@ describe("useContentZenMode", () => {
   it("shows the exit hint for two seconds each time it starts", () => {
     vi.useFakeTimers()
     const hook = renderHook(useZen, { escapeClosesPanel: false })
-    expect(hook.result.current.hintVisible).toBe(false)
-    act(() => hook.result.current.setZenMode(true))
     expect(hook.result.current.hintVisible).toBe(true)
     act(() => { vi.advanceTimersByTime(2000) })
     expect(hook.result.current.hintVisible).toBe(false)

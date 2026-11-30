@@ -30,6 +30,12 @@ interface SidebarRightProps {
   onClose?: () => void
 }
 
+const outlineButtonClass = "h-auto min-h-8 cursor-pointer rounded-md px-3 py-1.5 text-[13px] leading-5 text-muted-foreground transition-colors " +
+  "hover:bg-transparent hover:text-foreground " +
+  "data-[active=true]:bg-muted/75 data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:hover:bg-muted/75 " +
+  "data-[state=open]:hover:bg-transparent data-[state=open]:hover:text-foreground data-[state=open]:data-[active=true]:hover:bg-muted/75 " +
+  "data-[active=true]:[&>span]:font-semibold"
+
 export function SidebarRight({
   headings,
   activeHeadingId,
@@ -40,7 +46,6 @@ export function SidebarRight({
   onClose,
 }: SidebarRightProps) {
   const groups = groupHeadings(headings)
-  const outlineButtonClass = "relative h-auto min-h-8 cursor-pointer rounded-l-none rounded-r-md border-l-2 border-transparent px-3 py-1.5 text-[13px] leading-5 text-sidebar-foreground/60 transition-[background-color,border-color,color] hover:bg-sidebar-accent/60 hover:text-sidebar-foreground data-[active=true]:border-sidebar-foreground/70 data-[active=true]:bg-sidebar-accent/80 data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground"
   const widthRef = useRef(width)
   const contentRef = useRef<HTMLDivElement>(null)
   widthRef.current = width
@@ -103,7 +108,7 @@ export function SidebarRight({
         aria-current={item.id === activeHeadingId ? "location" : undefined}
         isActive={item.id === activeHeadingId}
         onClick={() => scrollTo(item.id)}
-        title={item.title}
+        data-tooltip={item.title}
         className={`${outlineButtonClass} ${pl}`}>
         <span className="truncate">{item.title}</span>
       </SidebarMenuButton>
@@ -121,9 +126,9 @@ export function SidebarRight({
                 aria-current={sub.id === activeHeadingId ? "location" : undefined}
                 isActive={sub.id === activeHeadingId}
                 onClick={() => scrollTo(sub.id)}
-                title={sub.title}
+                data-tooltip={sub.title}
                 className={`${outlineButtonClass} pl-5`}>
-                <span className="flex-1 truncate font-medium text-sidebar-foreground/80">{sub.title}</span>
+                <span className="flex-1 truncate font-medium">{sub.title}</span>
                 <ChevronRight className="ml-auto h-3 w-3 shrink-0 transition-transform group-data-[state=open]/h2-collapsible:rotate-90" />
               </SidebarMenuButton>
             </CollapsibleTrigger>
@@ -144,9 +149,9 @@ export function SidebarRight({
           aria-current={sub.id === activeHeadingId ? "location" : undefined}
           isActive={sub.id === activeHeadingId}
           onClick={() => scrollTo(sub.id)}
-          title={sub.title}
+          data-tooltip={sub.title}
           className={`${outlineButtonClass} pl-5`}>
-          <span className="truncate font-medium text-sidebar-foreground/80">{sub.title}</span>
+          <span className="truncate font-medium">{sub.title}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     )
@@ -173,9 +178,9 @@ export function SidebarRight({
                   aria-current={group.id === activeHeadingId ? "location" : undefined}
                   isActive={group.id === activeHeadingId}
                   onClick={() => scrollTo(group.id)}
-                  title={group.title}
+                  data-tooltip={group.title}
                   className={outlineButtonClass}>
-                  <span className="flex-1 truncate text-sm font-semibold text-sidebar-foreground/90">{group.title}</span>
+                  <span className="flex-1 truncate text-sm font-semibold">{group.title}</span>
                   <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
                 </SidebarMenuButton>
               </CollapsibleTrigger>
@@ -196,9 +201,9 @@ export function SidebarRight({
             aria-current={group.id === activeHeadingId ? "location" : undefined}
             isActive={group.id === activeHeadingId}
             onClick={() => scrollTo(group.id)}
-            title={group.title}
+            data-tooltip={group.title}
             className={outlineButtonClass}>
-            <span className="truncate text-sm font-semibold text-sidebar-foreground/90">{group.title}</span>
+            <span className="truncate text-sm font-semibold">{group.title}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       )
@@ -214,9 +219,9 @@ export function SidebarRight({
                 aria-current={group.id === activeHeadingId ? "location" : undefined}
                 isActive={group.id === activeHeadingId}
                 onClick={() => scrollTo(group.id)}
-                title={group.title}
+                data-tooltip={group.title}
                 className={outlineButtonClass}>
-                <span className="flex-1 truncate font-medium text-sidebar-foreground/80">{group.title}</span>
+                <span className="flex-1 truncate font-medium">{group.title}</span>
                 <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
               </SidebarMenuButton>
             </CollapsibleTrigger>
@@ -239,9 +244,9 @@ export function SidebarRight({
           aria-current={group.id === activeHeadingId ? "location" : undefined}
           isActive={group.id === activeHeadingId}
           onClick={() => scrollTo(group.id)}
-          title={group.title}
+          data-tooltip={group.title}
           className={outlineButtonClass}>
-          <span className="truncate font-medium text-sidebar-foreground/80">{group.title}</span>
+          <span className="truncate font-medium">{group.title}</span>
           </SidebarMenuButton>
       </SidebarMenuItem>
     )

@@ -52,7 +52,7 @@ export function ContentReloadBar({
                 ? "border-transparent bg-secondary text-secondary-foreground"
                 : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
             }`}
-            title={t("Show text added and removed since the last reload. Added text is green, removed text is struck through in red.")}>
+            data-tooltip={t("Show text added and removed since the last reload. Added text is green, removed text is struck through in red.")}>
             <input
               type="checkbox"
               className="h-3.5 w-3.5 cursor-pointer"
@@ -69,7 +69,7 @@ export function ContentReloadBar({
               type="button"
               variant="ghost"
               className="h-7 gap-1.5 rounded-none px-2 text-xs"
-              title={t("Done reviewing the changes")}
+              data-tooltip={t("Done reviewing the changes")}
               onClick={dismissReloadChanges}>
               <Check size={14} />
               {t("Done")}</Button>

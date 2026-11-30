@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import * as codeMirror from "./codemirror-bundle.mjs"
 import {
+  applyMarkdownHeading,
   clearRevealedEditorLine,
   handleMarkdownHeadingShortcut,
   markdownFormattingKeymap,
@@ -54,6 +55,30 @@ describe("Markdown formatting shortcuts", () => {
       view.state.selection.main.from,
       view.state.selection.main.to,
     )).toBe("bold text")
+  })
+
+  it("replaces heading markers on selected lines and records a single undoable edit", () => {
+    const parent = document.createElement("div")
+    document.body.append(parent)
+    const doc = "# Before\n## Section\n### Detail\nAfter"
+    view = new codeMirror.EditorView({
+      state: codeMirror.EditorState.create({
+        doc,
+        selection: { anchor: 12, head: 30 },
+        extensions: [codeMirror.basicSetup],
+      }),
+      parent,
+    })
+
+    expect(applyMarkdownHeading(view, 6)).toBe(true)
+    const updated = "# Before\n###### Section\n###### Detail\nAfter"
+    expect(view.state.doc.toString()).toBe(updated)
+    expect(codeMirror.undoDepth(view.state)).toBe(1)
+    expect(codeMirror.undo(view)).toBe(true)
+    expect(view.state.doc.toString()).toBe(doc)
+    expect(codeMirror.redoDepth(view.state)).toBe(1)
+    expect(codeMirror.redo(view)).toBe(true)
+    expect(view.state.doc.toString()).toBe(updated)
   })
 
   it.each([

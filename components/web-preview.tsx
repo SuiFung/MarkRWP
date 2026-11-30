@@ -14,7 +14,7 @@ import { resolveActiveOutlineHeading, type Heading } from "~lib/headings"
 import { getPaneWidthPreferences, type PreviewWidth } from "~lib/markdown-mode"
 import { t } from "~lib/i18n"
 import { addDefaultDetailsSummaries, md, sanitizeRenderedMarkdown } from "~lib/markdown"
-import { renderMermaidBlocks } from "~lib/mermaid"
+import { installImageViewers, renderMermaidBlocks } from "~lib/mermaid"
 import { copyRenderedContent } from "~lib/rendered-copy"
 import { highlightCodeBlocks } from "~lib/shiki"
 import { getThemePreference, setThemePreference } from "~lib/theme-preference"
@@ -75,6 +75,7 @@ export function WebPreview({ source, url, initialZenMode }: { source: string; ur
     setOutline(headings)
     setActiveHeadingId(headings[0]?.id ?? null)
     void Promise.all([highlightCodeBlocks(element), renderMermaidBlocks(element)])
+    return installImageViewers(element)
   }, [raw, source, url, numberHeadings])
 
   const numbers = numberHeadings ? headingNumbers(outline) : []

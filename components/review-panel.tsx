@@ -394,7 +394,7 @@ export function ReviewPanel({
           disabled={agentHandoff?.sending || agentHandoff?.updatingCommentId != null}
           onClick={() => changeStatus(comment.id, "open")}>{t("Reopen")}</Button>}
         {canWithdraw && <Button variant="ghost" size="sm" aria-label={t("Withdraw comment {0}", [comment.displayNumber])}
-          title={t("Close this comment without waiting for your agent")}
+          data-tooltip={t("Close this comment without waiting for your agent")}
           className="text-muted-foreground"
           disabled={agentHandoff?.sending || agentHandoff?.updatingCommentId != null}
           onClick={() => changeStatus(comment.id, "resolved")}>{t("Withdraw")}</Button>}
@@ -950,7 +950,7 @@ export function ReviewPanel({
           {(historyFile ? hasDrafts : itemCount > 0) && (
             <Button
               ref={clearButtonRef}
-              title={historyFile ? t("Discard unsent changes. Sent feedback and previous reviews are kept.") : t("Clear this local review.")}
+              data-tooltip={historyFile ? t("Discard unsent changes. Sent feedback and previous reviews are kept.") : t("Clear this local review.")}
               disabled={agentHandoff?.sending || agentHandoff?.updatingCommentId != null}
               className={`h-11 shrink-0 whitespace-nowrap px-4 ${showAgentAction ? "ml-auto text-xs" : ""} ${clearArmed ? "text-red-700 hover:text-red-700 dark:text-red-300 dark:hover:text-red-300" : "text-muted-foreground"}`}
               variant="ghost"

@@ -22,8 +22,10 @@ import {
 } from "lucide-react"
 import React from "react"
 import type { AgentReviewHandoff } from "~hooks/use-content-agent-review"
+import { useSplitScroll } from "~hooks/use-content-split-pane"
 import { createPortal } from "react-dom"
 import { RawEditor,type RawEditorHandle } from "~components/raw-editor"
+import { ContentImage } from "~components/content-image"
 import { SplitDivider } from "~components/split-divider"
 import { ArchivedQuestionCardActions, followQuestionCard, nextQuestionCard, QuestionCardActions, type QuestionCardStatus } from "~components/question-card-actions"
 import { ReadabilityHeadingControl } from "~components/readability-heading-control"
@@ -99,7 +101,6 @@ interface ContentViewProps {
   reviewFinishBar?: React.ReactNode
   previewScrollRef: React.RefObject<HTMLDivElement>
   previewVisible: boolean
-  previewFollowPausedRef: React.MutableRefObject<boolean>
   captureReviewSelection: (event: React.MouseEvent) => void
   reviewCommentIdAtPoint: (clientX: number, clientY: number) => string | null
   importedReviewCommentIdAtPoint: (clientX: number, clientY: number) => string | null
@@ -191,7 +192,6 @@ export function ContentView({
   reviewFinishBar,
   previewScrollRef,
   previewVisible,
-  previewFollowPausedRef,
   captureReviewSelection,
   reviewCommentIdAtPoint,
   importedReviewCommentIdAtPoint,
@@ -256,6 +256,14 @@ export function ContentView({
   chooseOutlineOpen,
   setActiveHeadingId,
 }: ContentViewProps) {
+  useSplitScroll({
+    enabled: isSplitView && content !== null && !error,
+    sourceVisible,
+    editorRef: rawEditorRef,
+    previewRef: previewScrollRef,
+    renderedContent: content,
+    sourceContent: draft,
+  })
   const statsSource = previewVisible && content !== null && !error
     ? sourceVisible ? draft : content
     : null
@@ -321,10 +329,9 @@ export function ContentView({
                 {error ? (
                   <p className="text-destructive text-sm">{t(error)}</p>
                 ) : imageObjectUrl ? (
-                  <img
+                  <ContentImage
                     src={imageObjectUrl}
                     alt={decodeURIComponent(fileUrl.split("/").pop() ?? "")}
-                    className="max-h-full max-w-full object-contain"
                   />
                 ) : (
                   <p className="text-muted-foreground text-sm">{t("Loading…")}</p>
@@ -359,10 +366,8 @@ export function ContentView({
                           }
                         : undefined
                     }
-                    className={`h-full min-w-0 overflow-hidden px-8 pt-2 pb-10 ${
-                      isSplitView ? "order-2" : "w-full"
-                    }`}>
-                    <div className={`h-full ${sourceFullWidth ? "" : "mx-auto max-w-5xl"}`}>
+                    className={`h-full min-w-0 overflow-hidden ${isMarkdown ? "" : "px-8 pt-2 pb-10"} ${isSplitView ? "" : "w-full"}`}>
+                    <div className={`h-full ${sourceFullWidth || isSplitView ? "" : "mx-auto max-w-5xl"}`}>
                       {error ? (
                         <p className="text-destructive text-sm">{t(error)}</p>
                       ) : content === null ? (
@@ -410,16 +415,7 @@ export function ContentView({
                   }
                   className={`relative h-full min-w-0 overflow-y-auto ${
                     previewVisible ? "" : "hidden"
-                  } ${isSplitView ? "order-1" : "w-full"}`}
-                  onWheel={() => {
-                    if (isSplitView) previewFollowPausedRef.current = true
-                  }}
-                  onPointerDown={() => {
-                    if (isSplitView) previewFollowPausedRef.current = true
-                  }}
-                  onTouchStart={() => {
-                    if (isSplitView) previewFollowPausedRef.current = true
-                  }}
+                  } ${isSplitView ? "overscroll-y-contain" : "w-full"}`}
                   onMouseUp={captureReviewSelection}
                   onMouseMove={(event) => {
                     const hovering = reviewCommentIdAtPoint(event.clientX, event.clientY) ??
@@ -433,7 +429,9 @@ export function ContentView({
                   {reviewFinishBar}
                   <div className="flex min-h-full min-w-0 items-start">
                     <div
-                      className="relative min-h-full min-w-0 flex-1 pl-20 pr-8 pt-10 pb-28 transition-[padding] duration-200 print:p-0">
+                      className={`relative min-h-full min-w-0 flex-1 transition-[padding] duration-200 print:p-0 ${
+                        isSplitView ? "px-11 pt-8 pb-10" : "pl-20 pr-8 pt-10 pb-28"
+                      }`}>
                   {documentStats && (
                     <div className="pointer-events-none absolute inset-x-0 top-3 select-none pl-[inherit] pr-[inherit] print:hidden">
                       <div className={`${previewWidthClass} whitespace-nowrap text-left text-[11px] tabular-nums text-muted-foreground/70`}>
@@ -757,7 +755,7 @@ export function ContentView({
                       className={`review-badge review-badge-approximate absolute z-[80] ${
                         selectedReviewId === badge.id ? "review-badge-selected" : ""
                       }`}
-                      title={t("Approximate location — the reviewed text was edited")}
+                      data-tooltip={t("Approximate location — the reviewed text was edited")}
                       aria-label={t("Review comment {0}, approximate location", [badge.displayNumber])}>
                       ?
                     </button>

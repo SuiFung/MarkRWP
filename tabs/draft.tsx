@@ -1,18 +1,20 @@
 import { getInterfaceLanguage, t } from "~lib/i18n"
 import draftSample from "data-text:~lib/draft-sample.md"
-import { Check, Columns2, Eye, FileText, Moon, Pencil, Sun, Trash2, X } from "lucide-react"
+import { Check, Eye, FileText, Moon, Sun, Trash2, X } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { MarkdownModeSwitch } from "~components/markdown-mode-switch"
 import { MarkdownRenderer } from "~components/markdown-renderer"
-import { RawEditor } from "~components/raw-editor"
+import { RawEditor, type RawEditorHandle } from "~components/raw-editor"
 import { SplitDivider } from "~components/split-divider"
 import { Button } from "~components/ui/button"
 import { useContentPreferences } from "~hooks/use-content-preferences"
 import { useInterfaceLanguage } from "~hooks/use-interface-language"
-import { useSplitPercent } from "~hooks/use-content-split-pane"
+import { useSplitPercent, useSplitScroll } from "~hooks/use-content-split-pane"
 import { AUTO_SAVE_DELAY_MS, getAutoSaveEnabled, watchAutoSaveEnabled } from "~lib/auto-save"
 import { getFileHandle, setFileHandle } from "~lib/db"
 import { isSaveShortcut, isToggleSourceShortcut } from "~lib/content-app-policy"
+import { installControlTooltips } from "~lib/control-tooltip"
 import { getSplitPercent, MIN_SPLIT_PANE_WIDTH, toggleSourceMode, DEFAULT_SPLIT_PERCENT, type MarkdownMode } from "~lib/markdown-mode"
 import {
   clearStoredDraft,
@@ -57,6 +59,7 @@ async function readSavedFile(handle: FileSystemFileHandle): Promise<DraftStart> 
 }
 
 export default function DraftTab() {
+  useEffect(() => installControlTooltips(document), [])
   const { language, ready: languageReady } = useInterfaceLanguage()
   useEffect(() => { document.documentElement.lang = language }, [language])
   const [preferences, setPreferences] = useState<{ theme: boolean | null; splitPercent: number } | null>(null)
@@ -138,7 +141,17 @@ function DraftEditor({
   const [content, setContent] = useState(initialContent)
   const split = useSplitPercent(initialSplitPercent)
   const [mode, setMode] = useState<MarkdownMode>(() => initialDraftMode(window.innerWidth))
-  const [sourceFullWidth, setSourceFullWidth] = useState(false)
+  const [sourceFullWidth, setSourceFullWidth] = useState(true)
+  const rawEditorRef = useRef<RawEditorHandle>(null)
+  const previewScrollRef = useRef<HTMLDivElement>(null)
+  useSplitScroll({
+    enabled: mode === "split",
+    sourceVisible: mode !== "preview",
+    editorRef: rawEditorRef,
+    previewRef: previewScrollRef,
+    renderedContent: content,
+    sourceContent: content,
+  })
   const [file, setFile] = useState<FileSystemFileHandle | null>(initialFile)
   const [savedContent, setSavedContent] = useState<string | null>(initialFile ? initialContent : null)
   const [noticeOpen, setNoticeOpen] = useState(false)
@@ -325,34 +338,7 @@ function DraftEditor({
             }`}>
             {saving ? t("Saving…") : error ? t("Retry") : saved ? <><Check size={12} />{t("Saved")}</> : t("Save")}
           </button>
-          <div
-            role="group"
-            aria-label={t("Markdown display mode")}
-            className="mr-1 flex items-center overflow-hidden rounded-md border text-xs font-medium">
-            {([
-              ["preview", "Preview", Eye],
-              ["source", "Source", Pencil],
-              ["split", "Split", Columns2],
-            ] as const).map(([nextMode, label, Icon], index) => (
-              <button
-                key={nextMode}
-                type="button"
-                onClick={() => setMode(nextMode)}
-                title={t(label)}
-                aria-label={t("{0} mode", [t(label)])}
-                aria-pressed={mode === nextMode}
-                className={`flex items-center gap-1.5 px-2.5 py-1 transition-colors ${
-                  index > 0 ? "border-l" : ""
-                } ${
-                  mode === nextMode
-                    ? "bg-accent text-foreground"
-                    : "hover:bg-accent/50"
-                }`}>
-                <Icon size={13} strokeWidth={1.8} />
-                <span className="hidden lg:inline">{t(label)}</span>
-              </button>
-            ))}
-          </div>
+          <MarkdownModeSwitch mode={mode} onSelect={setMode} className="mr-1" />
           <Button
             variant="ghost"
             size="icon"
@@ -407,28 +393,13 @@ function DraftEditor({
           ref={split.splitContainerRef}
           style={mode === "split" ? { minWidth: `${split.splitMinWidth}px` } : undefined}
           className="relative flex h-full">
-          {mode !== "source" && (
-            <div
-              style={mode === "split" ? { width: `${split.previewPercent}%`, minWidth: `${MIN_SPLIT_PANE_WIDTH}px` } : undefined}
-              className={`h-full min-w-0 overflow-auto ${mode === "split" ? "" : "w-full"}`}>
-              {content.trim() ? (
-                <MarkdownRenderer content={content} />
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-                  <Eye size={22} strokeWidth={1.5} className="text-muted-foreground/60" aria-hidden="true" />
-                  <p className="mt-3 text-sm text-muted-foreground">{t("Nothing to preview yet")}</p>
-                  <Button variant="outline" onClick={insertSample} className="mt-4 h-8 gap-1.5 px-3 text-xs">
-                    <FileText size={14} /> {t(" Insert sample")}</Button>
-                </div>
-              )}
-            </div>
-          )}
           {mode !== "preview" && (
             <div
               style={mode === "split" ? { width: `${100 - split.previewPercent}%`, minWidth: `${MIN_SPLIT_PANE_WIDTH}px` } : undefined}
-              className={`h-full min-w-0 px-8 pb-10 pt-2 ${mode === "split" ? "" : "w-full"}`}>
+              className={`h-full min-w-0 ${mode === "split" ? "" : "w-full"}`}>
               <div className={`h-full ${sourceFullWidth || mode === "split" ? "" : "mx-auto max-w-5xl"}`}>
                 <RawEditor
+                  ref={rawEditorRef}
                   content={content}
                   dark={dark}
                   fileName={file?.name ?? "Untitled.md"}
@@ -448,6 +419,23 @@ function DraftEditor({
               storeSplitPercent={split.storeSplitPercent}
               adjustSplitBy={split.adjustSplitBy}
             />
+          )}
+          {mode !== "source" && (
+            <div
+              ref={previewScrollRef}
+              style={mode === "split" ? { width: `${split.previewPercent}%`, minWidth: `${MIN_SPLIT_PANE_WIDTH}px` } : undefined}
+              className={`h-full min-w-0 overflow-auto ${mode === "split" ? "overscroll-y-contain" : "w-full"}`}>
+              {content.trim() ? (
+                <MarkdownRenderer content={content} split={mode === "split"} />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+                  <Eye size={22} strokeWidth={1.5} className="text-muted-foreground/60" aria-hidden="true" />
+                  <p className="mt-3 text-sm text-muted-foreground">{t("Nothing to preview yet")}</p>
+                  <Button variant="outline" onClick={insertSample} className="mt-4 h-8 gap-1.5 px-3 text-xs">
+                    <FileText size={14} /> {t(" Insert sample")}</Button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </main>

@@ -20,10 +20,10 @@ export function SplitDivider({
       aria-orientation="vertical"
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(previewPercent)}
-      aria-valuetext={`${Math.round(previewPercent)}% Preview, ${Math.round(100 - previewPercent)}% Source`}
+      aria-valuenow={Math.round(100 - previewPercent)}
+      aria-valuetext={`${Math.round(100 - previewPercent)}% Source, ${Math.round(previewPercent)}% Preview`}
       tabIndex={0}
-      style={{ left: `${previewPercent}%` }}
+      style={{ left: `${100 - previewPercent}%` }}
       className="group absolute inset-y-0 z-10 w-3 -translate-x-1/2 cursor-col-resize touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
@@ -41,10 +41,10 @@ export function SplitDivider({
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") {
           event.preventDefault()
-          adjustSplitBy(-5)
+          adjustSplitBy(5)
         } else if (event.key === "ArrowRight") {
           event.preventDefault()
-          adjustSplitBy(5)
+          adjustSplitBy(-5)
         }
       }}>
       <span className="mx-auto block h-full w-px bg-border transition-colors group-hover:bg-foreground/40" />

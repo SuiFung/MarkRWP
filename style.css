@@ -56,8 +56,8 @@ li[data-reload-removed]::marker {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
+    --background: 0 0% 98.823529%;
+    --foreground: 0 0% 5.098039%;
     --muted: 220 14.3% 95.9%;
     --muted-foreground: 220 8.9% 46.1%;
     --border: 220 13% 91%;
@@ -99,8 +99,8 @@ li[data-reload-removed]::marker {
   }
 
   .dark {
-    --background: 220 14% 11%;
-    --foreground: 210 20% 98%;
+    --background: 0 0% 13%;
+    --foreground: 0 0% 93%;
     --muted: 215 27.9% 16.9%;
     --muted-foreground: 217.9 10.6% 64.9%;
     --border: 217 14% 18%;
@@ -341,13 +341,18 @@ li[data-reload-removed]::marker {
   }
 }
 
-.markdown-toolbar-more {
+.markdown-toolbar-more,
+.markdown-toolbar [data-toolbar-narrow-only] {
   display: none;
 }
 
-@container (max-width: 48rem) {
+@container (max-width: 51rem) {
   .markdown-toolbar [data-toolbar-additional] {
     display: none;
+  }
+
+  .markdown-toolbar [data-toolbar-narrow-only] {
+    display: contents;
   }
 
   .markdown-toolbar .markdown-toolbar-more {
@@ -363,47 +368,116 @@ li[data-reload-removed]::marker {
 
 /* ── Prose overrides ── */
 .prose {
-  --tw-prose-body: #333333;
-  --tw-prose-invert-body: #dddddd;
-  font-family: var(--markside-prose-font, ui-sans-serif, system-ui, sans-serif);
+  font-family: var(--markside-prose-font, -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.625;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-wrap: anywhere;
 }
 
-.prose h1,
-.prose h2 {
-  padding-bottom: 0.3em;
-  border-bottom: 1px solid hsl(var(--border) / 0.5);
+/* Override prose-neutral's text tokens while retaining its other colors. */
+.prose.prose-neutral {
+  --tw-prose-body: #0d0d0d;
+  --tw-prose-headings: #0d0d0d;
+  --tw-prose-bold: #0d0d0d;
+}
+.dark .prose.prose-neutral {
+  --tw-prose-body: #ececec;
+  --tw-prose-headings: #ececec;
+  --tw-prose-bold: #ececec;
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  color: inherit;
   font-weight: 600;
+  line-height: 1.625rem;
+  border: 0;
+  padding: 0;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
 }
 
-.prose h2 {
-  margin-top: 1.25em;
-  margin-bottom: 0.5em;
-  font-size: 1.8em;
+.prose h1 { font-size: 1.25rem; line-height: 1.75rem; }
+.prose h2 { font-size: 1.125rem; line-height: 1.75rem; }
+.prose :is(h3, h4, h5, h6) { font-size: 1rem; }
+.prose :is(p, ul, ol, blockquote) { margin-top: 1rem; margin-bottom: 1rem; }
+.prose :is(h1, h2, h3, h4, h5, h6) + :is(p, ul, ol),
+.prose p + :is(ul, ol) { margin-top: 0.5rem; }
+.prose p:has(+ :is(ul, ol)) { margin-bottom: 0; }
+.prose :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) { margin-top: 1rem; }
+.prose :is(ul, ol) { padding-left: 2rem; }
+.prose li { margin: 0; padding-left: 0; }
+.prose li > :is(p, ul, ol) { margin-top: 0; margin-bottom: 0; }
+.prose li > :is(ul, ol) { margin-top: 0.5rem; }
+.prose > :first-child { margin-top: 0; }
+.prose strong { font-weight: 600; }
+.prose :is(ul, ol) > li::marker { color: #0d0d0d; }
+.dark .prose :is(ul, ol) > li::marker { color: #ececec; }
+.prose ol > li::marker { font-weight: 600; }
+.prose blockquote:not([class]) {
+  position: relative;
+  border: 0;
+  padding-left: 1rem;
+  color: inherit;
+  font-style: normal;
+  font-weight: inherit;
 }
+.prose blockquote:not([class])::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 10%);
+}
+.dark .prose blockquote:not([class])::before { background: rgb(255 255 255 / 15%); }
+.prose blockquote:not([class]) > p { margin: 0; }
+.prose blockquote:not([class]) p:first-of-type::before,
+.prose blockquote:not([class]) p:last-of-type::after { content: none; }
+.prose hr {
+  height: 1px;
+  margin: 1.5rem 0 2rem;
+  border: 0;
+  background: rgb(0 0 0 / 10%);
+}
+.dark .prose hr { background: rgb(255 255 255 / 15%); }
+.prose hr + :is(h1, h2, h3, h4, h5, h6) { margin-top: 0; }
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.prose :is(th, td) {
+  min-width: 5rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid hsl(var(--border));
+  vertical-align: top;
+}
+.prose th { font-weight: 600; }
+.prose :is(th, td):first-child { padding-left: 0; }
+.prose :is(th, td):last-child { padding-right: 0; }
+.prose tbody tr:last-child td { border-bottom: 0; }
 
-.prose h3 {
-  font-size: 1.4em;
-  color: color-mix(
-    in oklab,
-    hsl(var(--foreground)) 65%,
-    hsl(var(--muted-foreground))
-  );
+/* Three-column document tables share the available reading width, while wider
+   tables keep their existing horizontal scrolling behavior. */
+@media screen {
+  :is(.prose > table, .prose li > table):has(> thead > tr > th:nth-child(3):last-child) {
+    display: table;
+    width: 100%;
+    table-layout: auto;
+  }
+  :is(.prose > table, .prose li > table):has(> thead > tr > th:nth-child(3):last-child) :is(th, td) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
 }
-
-.prose h4 {
-  font-size: 1.25em;
-  color: hsl(var(--muted-foreground));
-}
-
-.prose h5 {
-  font-size: 1.1em;
-  color: hsl(var(--muted-foreground));
-}
-
-.prose h6 {
-  font-size: 1em;
-  color: hsl(var(--muted-foreground));
-}
+.prose .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 
 /* Header anchor (#) — hidden until the heading is hovered */
 .prose .header-anchor {
@@ -857,13 +931,36 @@ button.readability-score-filter {
   margin-bottom: 0;
 }
 
+.prose .markdown-image-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.prose .markdown-image-row > :is(a, img, .image-viewer) {
+  min-width: 0;
+}
+
+.prose .markdown-image-row img {
+  display: block;
+}
+
 /* ── Markdown links ── */
-.prose a,
+.prose a:not(.header-anchor),
 .prose .wikilink {
   cursor: pointer;
-  color: var(--color-link, hsl(var(--primary)));
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: inherit;
+  text-decoration: underline dotted #8f8f8f;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-underline-position: from-font;
+}
+.dark .prose a:not(.header-anchor), .dark .prose .wikilink { text-decoration-color: #afafaf; }
+@media (hover: hover) and (pointer: fine) {
+  .prose a:not(.header-anchor):hover, .prose .wikilink:hover {
+    color: #0285ff;
+    text-decoration-color: currentColor;
+  }
 }
 
 .prose details {
@@ -1754,11 +1851,12 @@ button.readability-score-filter {
 .prose :not(pre) > code {
   color: hsl(var(--foreground));
   background-color: hsl(var(--muted));
-  border-radius: 0.375rem;
-  padding: 0.15em 0.35em;
-  font-size: 0.875em;
-  font-weight: 400;
+  border-radius: 0.25em;
+  padding: 0.05em 0.28em;
+  font-size: 0.93em;
+  font-weight: 500;
 }
+.prose :not(pre) > code::before, .prose :not(pre) > code::after { content: none; }
 
 /* Keep freshly-rendered fences visually stable while Shiki waits for idle time. */
 .prose pre:not(.shiki) {
@@ -1801,15 +1899,16 @@ button.readability-score-filter {
 /* ── Code block wrapper + header ── */
 .prose .code-block {
   border: 1px solid hsl(var(--border));
-  border-radius: 0.5rem;
+  border-radius: 1.25rem;
   overflow: hidden;
   margin: 1.25em 0;
-  font-size: 0.875em;
+  font-size: 0.75rem;
 }
 
 .code-block-header {
   display: flex;
   align-items: center;
+  min-height: 3rem;
   justify-content: space-between;
   padding: 0.4rem 0.875rem;
   border-bottom: 1px solid hsl(var(--border));
@@ -1823,7 +1922,7 @@ button.readability-score-filter {
 }
 
 .code-block-lang {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: hsl(var(--muted-foreground));
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -1883,6 +1982,7 @@ button.readability-score-filter {
   top: 0.125rem;
   right: 0.375rem;
   z-index: 1;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1911,7 +2011,7 @@ button.readability-score-filter {
   margin: 0 1.25em;
   padding: 1em 0;
   overflow-x: auto;
-  line-height: 1.7;
+  line-height: 1.25rem;
 }
 
 /* The cut-off line already shows that a block scrolls, so its scrollbar stays
@@ -1947,19 +2047,19 @@ button.readability-score-filter {
 /* ── Task lists ── */
 .prose .task-list-item {
   list-style: none;
-  margin-left: -1.5em;
+  margin-left: -2rem;
 }
 
 .prose .task-list-item input[type="checkbox"] {
   position: relative;
   top: -1px;
-  width: 1rem;
-  height: 1rem;
-  margin: 0 0.5em 0 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 0.625rem 0 0;
   appearance: none;
-  border: 1px solid hsl(220 9% 62%);
-  border-radius: 0.25rem;
-  background: hsl(var(--background));
+  border: 1px solid #cdcdcd;
+  border-radius: 50%;
+  background: transparent;
   opacity: 1;
   vertical-align: middle;
   cursor: default;
@@ -1970,17 +2070,18 @@ button.readability-score-filter {
 }
 
 .prose .task-list-item input[type="checkbox"]:checked {
-  border-color: hsl(130 78% 29%);
-  background-color: hsl(130 78% 29%);
+  border-color: #181818;
+  background-color: #181818;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E");
   background-position: center;
   background-repeat: no-repeat;
-  background-size: 0.75rem;
+  background-size: 1.125rem;
 }
 
 .dark .prose .task-list-item input[type="checkbox"]:checked {
-  border-color: hsl(132 60% 46%);
-  background-color: hsl(132 60% 46%);
+  border-color: #ececec;
+  background-color: #ececec;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='%23212121' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 /* ── Footnotes ── */
@@ -2061,6 +2162,40 @@ button.readability-score-filter {
   --chart-8: #c8555a;
 }
 
+/* The Mermaid sample uses blue nodes and neutral connectors in the light theme. */
+.mermaid-block:not([data-mermaid-language]) {
+  --pele-bg: #fcfcfc;
+  --pele-fg: #0d0d0d;
+  --pele-muted: #8f8f8f;
+  --pele-line: #8f8f8f;
+  --pele-surface: #deeafb;
+  --pele-surface-alt: #f3f3f3;
+  --pele-border: #539af8;
+  --pele-accent: #539af8;
+}
+.mermaid-block:not([data-mermaid-language]) .pele-sequence .pele-lifelines {
+  stroke: var(--pele-line);
+}
+.mermaid-block:not([data-mermaid-language]) .pele-sequence .pele-edges {
+  --_l: #616161;
+}
+.dark .mermaid-block:not([data-mermaid-language]) {
+  --pele-bg: hsl(var(--background));
+  --pele-fg: hsl(var(--foreground));
+  --pele-muted: hsl(var(--muted-foreground));
+  --pele-line: hsl(var(--muted-foreground));
+  --pele-surface: hsl(var(--muted));
+  --pele-surface-alt: hsl(var(--accent));
+  --pele-border: hsl(var(--muted-foreground) / 0.6);
+  --pele-accent: hsl(var(--sidebar-ring));
+}
+.dark .mermaid-block:not([data-mermaid-language]) .pele-sequence .pele-edges {
+  --_l: var(--pele-line);
+}
+.dark .mermaid-block:not([data-mermaid-language]) .pele-sequence .pele-lifelines {
+  stroke: var(--pele-border);
+}
+
 .dark .mermaid-block {
   --chart-1: #6390cd;
   --chart-2: #cd7651;
@@ -2111,6 +2246,35 @@ button.readability-score-filter {
 .mermaid-diagram svg {
   max-width: 100%;
   height: auto;
+}
+
+.image-viewer:not(.is-expanded) {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.image-viewer .mermaid-diagram > a {
+  min-width: 0;
+}
+
+.image-viewer .mermaid-diagram img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.image-file-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.image-file-view .image-viewer:not(.is-expanded) img {
+  max-height: 100cqh;
+  object-fit: contain;
 }
 
 .mermaid-controls {
@@ -2235,7 +2399,37 @@ button.readability-score-filter {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
-  transition-delay: 100ms;
+  transition-delay: 500ms;
+}
+
+.markside-control-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  max-width: min(20rem, calc(100vw - 12px));
+  padding: 0.375rem 0.625rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.375rem;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 15%);
+  font: 0.75rem/1.4 ui-sans-serif, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+/* Decorative icons and passive tooltip layers have no separate pointer target. */
+button[data-tooltip] > svg,
+[data-radix-popper-content-wrapper]:has(> [data-markside-passive-tooltip]) {
+  pointer-events: none;
+}
+
+button[data-tooltip]:disabled {
+  pointer-events: auto;
+}
+
+@media print {
+  .markside-control-tooltip { display: none; }
 }
 
 .mermaid-mode-control:focus-visible + .mermaid-mode-tooltip {
@@ -2660,6 +2854,8 @@ button.readability-score-filter {
   }
 
   .prose table {
+    display: table;
+    overflow: visible;
     width: 100%;
     font-size: 9pt;
   }

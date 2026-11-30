@@ -201,7 +201,7 @@ export function ContentReviewOverlay({
                   onClick={() => setReviewOverlaySize(nextReviewOverlaySize)}
                   className={reviewOverlayDocked ? "hidden" : "hidden h-7 w-7 xl:inline-flex"}
                   aria-label={t("Review width: {0}. Switch to {1}", [sizeLabel[reviewOverlaySize], sizeLabel[nextReviewOverlaySize]])}
-                  title={t("Review width: {0}", [sizeLabel[reviewOverlaySize]])}>
+                  data-tooltip={t("Review width: {0}", [sizeLabel[reviewOverlaySize]])}>
                   <span
                     aria-hidden="true"
                     className={`block h-3 rounded-[2px] border border-current ${
@@ -220,7 +220,7 @@ export function ContentReviewOverlay({
                   onClick={toggleReviewDock}
                   className="h-7 w-7"
                   aria-label={reviewLayout === "docked" ? t("Float Review") : t("Dock Review right")}
-                  title={reviewLayout === "docked" ? t("Float Review") : t("Dock Review right")}>
+                  data-tooltip={reviewLayout === "docked" ? t("Float Review") : t("Dock Review right")}>
                   {reviewLayout === "docked" ? <PanelsTopLeft size={15} /> : <PanelRight size={15} />}
                 </Button>
                 <Button

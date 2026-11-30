@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { WebPreviewSetting } from "~components/web-preview-setting"
 
 import { useInterfaceLanguage } from "~hooks/use-interface-language"
+import { installControlTooltips } from "~lib/control-tooltip"
 import {
   getAutoSaveEnabled,
   setAutoSaveEnabled as persistAutoSaveEnabled,
@@ -66,7 +67,7 @@ function CopyCommand({ command }: { command: string }) {
         type="button"
         className="icon-btn"
         aria-label={copied ? t("Copied") : t("Copy command")}
-        title={copied ? t("Copied") : t("Copy command")}
+        data-tooltip={copied ? t("Copied") : t("Copy command")}
         onClick={() => {
           void navigator.clipboard.writeText(command).then(() => {
             setCopied(true)
@@ -84,6 +85,7 @@ function openExtensionSettings() {
 }
 
 export default function Options() {
+  useEffect(() => installControlTooltips(document), [])
   const { preference: languagePreference, language, ready: languageReady } = useInterfaceLanguage()
   useEffect(() => { document.documentElement.lang = language }, [language])
   const [languageError, setLanguageError] = useState(false)
@@ -371,7 +373,7 @@ export default function Options() {
                   {t("Drop a ")}<Code>.md</Code> {t(" file on any tab, like this one")}</div>
                 <p className="drop-alt">{tRich("or press {0} to pick one", <Keys keys={IS_MAC ? ["⌘", "O"] : ["Ctrl", "O"]} />)}</p>
               </div>
-              <button type="button" className="icon-btn" aria-label={t("Dismiss")} title={t("Dismiss")} onClick={() => setSetupJustFinished(false)}>
+              <button type="button" className="icon-btn" aria-label={t("Dismiss")} data-tooltip={t("Dismiss")} onClick={() => setSetupJustFinished(false)}>
                 <X size={16} />
               </button>
             </section>
@@ -488,7 +490,7 @@ export default function Options() {
                       void chrome.tabs.create({ url: getStoreReviewUrl() })
                     }}>
                     <Star size={14} /> {t(" Rate Markside")}</button>
-                  <a className="footer-link" href={MARKSIDE_FEEDBACK_URL} title={MARKSIDE_FEEDBACK_EMAIL}>
+                  <a className="footer-link" href={MARKSIDE_FEEDBACK_URL} data-tooltip={MARKSIDE_FEEDBACK_EMAIL}>
                     <Mail size={14} /> {t(" Email feedback")}</a>
                 </div>
               </footer>

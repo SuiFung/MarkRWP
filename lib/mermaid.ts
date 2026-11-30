@@ -49,7 +49,7 @@ type ExpandedState = {
   background: HTMLElement | null
   backgroundWasInert: boolean
   defaultScale: string | undefined
-  placeholder: Comment
+  placeholder: Comment | HTMLElement
   rootOverflow: string
   view: MermaidView
   viewportHeight: string
@@ -162,6 +162,12 @@ function fitViewportToDefaultScale(wrapper: HTMLElement): void {
   const diagram = wrapper.querySelector<HTMLElement>(".mermaid-diagram")
   if (!viewport || !diagram) return
 
+  const expanded = wrapper.classList.contains("is-expanded")
+  if (wrapper.classList.contains("image-viewer") && !expanded) {
+    wrapper.dataset.mermaidDefaultScale = "1"
+    return
+  }
+
   const transform = diagram.style.transform
   const transition = diagram.style.transition
   viewport.style.height = "auto"
@@ -174,7 +180,6 @@ function fitViewportToDefaultScale(wrapper: HTMLElement): void {
   diagram.getBoundingClientRect()
   diagram.style.transition = transition
 
-  const expanded = wrapper.classList.contains("is-expanded")
   const widthRatio = expanded ? 0.9 : DEFAULT_WIDTH_RATIO
   const availableHeight = expanded
     ? viewport.getBoundingClientRect().height * 0.9
@@ -213,11 +218,14 @@ function updateExpandControl(wrapper: HTMLElement, expanded: boolean): void {
     "[data-mermaid-action='expand']"
   )
   if (!button) return
-  const label = expanded ? t("Close expanded diagram") : t("Expand diagram")
+  const image = wrapper.classList.contains("image-viewer")
+  const label = image
+    ? t(expanded ? "Close expanded image" : "Expand image")
+    : t(expanded ? "Close expanded diagram" : "Expand diagram")
   button.innerHTML = expanded ? CLOSE_ICON : EXPAND_ICON
   button.setAttribute("aria-label", label)
   button.setAttribute("aria-pressed", String(expanded))
-  button.title = label
+  button.dataset.tooltip = label
 }
 
 function setPanEnabled(wrapper: HTMLElement, enabled: boolean): void {
@@ -238,8 +246,15 @@ function expandDiagram(wrapper: HTMLElement): void {
   const viewport = wrapper.querySelector<HTMLElement>(".mermaid-viewport")
   if (!viewport) return
 
-  const placeholder = document.createComment("mermaid-expanded")
-  const background = document.getElementById("markside-mount")
+  const image = wrapper.classList.contains("image-viewer")
+  let placeholder: Comment | HTMLElement = document.createComment("mermaid-expanded")
+  if (image) {
+    placeholder = document.createElement("span")
+    placeholder.setAttribute("aria-hidden", "true")
+    placeholder.style.cssText = `display:inline-block;width:${wrapper.offsetWidth}px;height:${wrapper.offsetHeight}px;max-width:100%`
+  }
+  const page = wrapper.closest<HTMLElement>("body > *")
+  const background = document.getElementById("markside-mount") ?? (page === wrapper ? null : page)
   expandedStates.set(wrapper, {
     background,
     backgroundWasInert: background?.inert ?? false,
@@ -254,7 +269,7 @@ function expandDiagram(wrapper: HTMLElement): void {
   wrapper.classList.add("is-expanded")
   wrapper.setAttribute("role", "dialog")
   wrapper.setAttribute("aria-modal", "true")
-  wrapper.setAttribute("aria-label", wrapper.dataset.mermaidLanguage === VEGA_LITE ? t("Expanded Vega-Lite chart") : t("Expanded Mermaid diagram"))
+  wrapper.setAttribute("aria-label", image ? t("Expanded image") : wrapper.dataset.mermaidLanguage === VEGA_LITE ? t("Expanded Vega-Lite chart") : t("Expanded Mermaid diagram"))
   if (background) background.inert = true
   document.documentElement.style.overflow = "hidden"
   fitViewportToDefaultScale(wrapper)
@@ -263,7 +278,7 @@ function expandDiagram(wrapper: HTMLElement): void {
   viewport.focus()
 }
 
-function closeExpandedDiagram(wrapper: HTMLElement): void {
+function closeExpandedDiagram(wrapper: HTMLElement, restoreFocus = true): void {
   const state = expandedStates.get(wrapper)
   if (!state) return
   const viewport = wrapper.querySelector<HTMLElement>(".mermaid-viewport")
@@ -287,7 +302,7 @@ function closeExpandedDiagram(wrapper: HTMLElement): void {
   else wrapper.remove()
   expandedStates.delete(wrapper)
   updateExpandControl(wrapper, false)
-  wrapper
+  if (restoreFocus) wrapper
     .querySelector<HTMLButtonElement>("[data-mermaid-action='expand']")
     ?.focus()
 }
@@ -302,12 +317,12 @@ function createButton(
   button.className = "mermaid-control"
   button.dataset.mermaidAction = action
   button.setAttribute("aria-label", t(label))
-  button.title = t(label)
+  button.dataset.tooltip = t(label)
   button.textContent = text === "Reset" ? t(text) : text
   return button
 }
 
-function installInteractions(wrapper: HTMLElement, viewport: HTMLElement): void {
+function installInteractions(wrapper: HTMLElement, viewport: HTMLElement): (() => void) | undefined {
   if (wrapper.dataset.mermaidInteractive === "true") return
   wrapper.dataset.mermaidInteractive = "true"
 
@@ -409,9 +424,13 @@ function installInteractions(wrapper: HTMLElement, viewport: HTMLElement): void 
 
   if (typeof ResizeObserver !== "undefined") {
     let lastWidth = wrapper.getBoundingClientRect().width
+    let lastHeight = wrapper.getBoundingClientRect().height
     const observer = new ResizeObserver(([entry]) => {
-      if (Math.abs(entry.contentRect.width - lastWidth) < 1) return
+      const resizeHeight = wrapper.classList.contains("image-viewer") && wrapper.classList.contains("is-expanded")
+      if (Math.abs(entry.contentRect.width - lastWidth) < 1 &&
+        (!resizeHeight || Math.abs(entry.contentRect.height - lastHeight) < 1)) return
       lastWidth = entry.contentRect.width
+      lastHeight = entry.contentRect.height
       const current = readView(wrapper)
       const wasAtDefault =
         current.scale === readDefaultScale(wrapper) &&
@@ -422,47 +441,50 @@ function installInteractions(wrapper: HTMLElement, viewport: HTMLElement): void 
       else updateView(wrapper, current)
     })
     observer.observe(wrapper)
+    return () => observer.disconnect()
   }
 }
 
-function setMermaidSvg(
+function setViewerMedia(
   wrapper: HTMLElement,
-  svg: string,
+  media: string | HTMLElement,
   preserveView = false
-): void {
+): (() => void) | undefined {
+  const image = typeof media !== "string"
   let viewport = wrapper.querySelector<HTMLElement>(".mermaid-viewport")
   let diagram = wrapper.querySelector<HTMLElement>(".mermaid-diagram")
 
   if (!viewport || !diagram) {
+    const tooltipId = ++idCounter
     const navigationControls = document.createElement("div")
     navigationControls.className =
       "mermaid-controls mermaid-navigation-controls"
     navigationControls.setAttribute("role", "group")
-    navigationControls.setAttribute("aria-label", t("Diagram interaction mode"))
-    const selectButton = createButton("select", "Select diagram text", "")
+    navigationControls.setAttribute("aria-label", t(image ? "Image interaction mode" : "Diagram interaction mode"))
+    const selectButton = createButton("select", image ? "Pointer mode" : "Select diagram text", "")
     selectButton.classList.add("mermaid-control-icon", "mermaid-mode-control")
     selectButton.innerHTML = SELECT_ICON
     selectButton.setAttribute("aria-pressed", "true")
-    selectButton.removeAttribute("title")
+    selectButton.removeAttribute("data-tooltip")
     const selectTooltip = document.createElement("span")
-    const selectTooltipId = `mermaid-select-tooltip-${idCounter}`
+    const selectTooltipId = `mermaid-select-tooltip-${tooltipId}`
     selectTooltip.id = selectTooltipId
     selectTooltip.className = "mermaid-mode-tooltip"
     selectTooltip.setAttribute("role", "tooltip")
-    selectTooltip.textContent = t("Select diagram text. You can still Shift-drag to reposition the diagram.")
+    selectTooltip.textContent = t(image ? "Hold Shift while dragging to reposition the image." : "Select diagram text. You can still Shift-drag to reposition the diagram.")
     selectButton.setAttribute("aria-describedby", selectTooltipId)
 
-    const panButton = createButton("pan", "Pan diagram", "")
+    const panButton = createButton("pan", image ? "Pan image" : "Pan diagram", "")
     panButton.classList.add("mermaid-control-icon", "mermaid-mode-control")
     panButton.innerHTML = PAN_ICON
     panButton.setAttribute("aria-pressed", "false")
-    panButton.removeAttribute("title")
+    panButton.removeAttribute("data-tooltip")
     const panTooltip = document.createElement("span")
-    const panTooltipId = `mermaid-pan-tooltip-${idCounter}`
+    const panTooltipId = `mermaid-pan-tooltip-${tooltipId}`
     panTooltip.id = panTooltipId
     panTooltip.className = "mermaid-mode-tooltip"
     panTooltip.setAttribute("role", "tooltip")
-    panTooltip.textContent = t("Drag to reposition the diagram.")
+    panTooltip.textContent = t(image ? "Drag to reposition the image." : "Drag to reposition the diagram.")
     panButton.setAttribute("aria-describedby", panTooltipId)
     navigationControls.append(
       selectButton,
@@ -474,18 +496,18 @@ function setMermaidSvg(
     const zoomControls = document.createElement("div")
     zoomControls.className = "mermaid-controls mermaid-zoom-controls"
     zoomControls.setAttribute("role", "group")
-    zoomControls.setAttribute("aria-label", t("Diagram zoom"))
+    zoomControls.setAttribute("aria-label", t(image ? "Image zoom" : "Diagram zoom"))
     zoomControls.append(
       createButton("zoom-out", "Zoom out", "−"),
       createButton("zoom-in", "Zoom in", "+"),
-      createButton("reset", "Reset diagram view", "Reset")
+      createButton("reset", image ? "Reset image view" : "Reset diagram view", "Reset")
     )
 
     const expandControls = document.createElement("div")
     expandControls.className = "mermaid-controls mermaid-expand-controls"
     expandControls.setAttribute("role", "group")
-    expandControls.setAttribute("aria-label", t("Diagram display"))
-    const expandButton = createButton("expand", "Expand diagram", "")
+    expandControls.setAttribute("aria-label", t(image ? "Image display" : "Diagram display"))
+    const expandButton = createButton("expand", image ? "Expand image" : "Expand diagram", "")
     expandButton.classList.add("mermaid-control-icon")
     expandButton.innerHTML = EXPAND_ICON
     expandButton.setAttribute("aria-pressed", "false")
@@ -501,7 +523,8 @@ function setMermaidSvg(
     viewport.tabIndex = 0
     viewport.setAttribute(
       "aria-label",
-      wrapper.dataset.mermaidLanguage === VEGA_LITE
+      image ? t("Interactive image. Use arrow keys to pan, or plus and minus to zoom.")
+      : wrapper.dataset.mermaidLanguage === VEGA_LITE
         ? t("Interactive Vega-Lite chart. Hold Shift while dragging, or use arrow keys, to pan; hold Control or Command while scrolling, or use plus and minus to zoom.")
         : t("Interactive Mermaid diagram. Hold Shift while dragging, or use arrow keys, to pan; hold Control or Command while scrolling, or use plus and minus to zoom.")
     )
@@ -511,11 +534,45 @@ function setMermaidSvg(
     wrapper.replaceChildren(toolbar, viewport)
   }
 
-  diagram.innerHTML = svg
-  installInteractions(wrapper, viewport)
+  if (typeof media === "string") diagram.innerHTML = media
+  else diagram.replaceChildren(media)
+  const disconnect = installInteractions(wrapper, viewport)
   fitViewportToDefaultScale(wrapper)
   if (preserveView) updateView(wrapper, readView(wrapper))
   else resetView(wrapper)
+  return disconnect
+}
+
+export function installImageViewers(container: HTMLElement): () => void {
+  const cleanup: Array<() => void> = []
+  for (const image of container.querySelectorAll<HTMLImageElement>("img[src]")) {
+    if (image.closest(".image-viewer, [data-reload-removed]")) continue
+    const link = image.closest("a")
+    if (link && (image.parentElement !== link || link.children.length !== 1 || link.textContent?.trim())) continue
+    const media = link ?? image
+    const wrapper = document.createElement("span")
+    wrapper.className = "mermaid-block image-viewer not-prose"
+    media.replaceWith(wrapper)
+    const disconnect = setViewerMedia(wrapper, media)
+    const fitLoadedImage = () => {
+      if (!wrapper.classList.contains("is-expanded")) return
+      const wasAtDefault = readView(wrapper).scale === readDefaultScale(wrapper)
+      fitViewportToDefaultScale(wrapper)
+      if (wasAtDefault) resetView(wrapper)
+    }
+    image.addEventListener("load", fitLoadedImage)
+    const dispose = () => {
+      image.removeEventListener("load", fitLoadedImage)
+      image.removeEventListener("error", dispose)
+      disconnect?.()
+      closeExpandedDiagram(wrapper, false)
+      const diagram = wrapper.querySelector(".mermaid-diagram")
+      if (diagram) wrapper.replaceWith(...diagram.childNodes)
+    }
+    image.addEventListener("error", dispose, { once: true })
+    cleanup.push(dispose)
+  }
+  return () => cleanup.forEach((dispose) => dispose())
 }
 
 function errorMessage(error: unknown, language: string | undefined): string {
@@ -552,7 +609,7 @@ export async function renderMermaidBlocks(container: HTMLElement): Promise<void>
       if (language) wrapper.dataset.mermaidLanguage = language
       if (sourceLine) wrapper.dataset.sourceLine = sourceLine
       pre.replaceWith(wrapper)
-      setMermaidSvg(wrapper, svg)
+      setViewerMedia(wrapper, svg)
     } catch (e) {
       const errDiv = document.createElement("div")
       errDiv.className = "mermaid-error"
@@ -583,9 +640,9 @@ export async function rerenderMermaidBlocks(container: HTMLElement): Promise<voi
       if (wrapper.classList.contains("mermaid-error")) {
         wrapper.className = `mermaid-block not-prose${question ? " mermaid-question" : ""}`
         delete wrapper.dataset.mermaidInteractive
-        setMermaidSvg(wrapper, svg)
+        setViewerMedia(wrapper, svg)
       } else {
-        setMermaidSvg(wrapper, svg, true)
+        setViewerMedia(wrapper, svg, true)
       }
     } catch (e) {
       console.error("[mermaid] rerender failed", e)

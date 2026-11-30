@@ -43,7 +43,7 @@ export function WebPreviewToolbar(props: Props) {
   const separator = source.lastIndexOf("/")
   const enteringZenMode = useRef(false)
   return <header data-markside-toolbar className="flex h-12 shrink-0 items-center gap-2 border-b px-4 dark:bg-sidebar">
-    {zenMode && <Button variant="ghost" size="icon" className="-ml-1 h-7 w-7" onClick={() => setZenMode(false)} aria-label={t("Exit Zen mode")} title={t("Exit Zen mode ({0})", [ZEN_MODE_SHORTCUT])}><Minimize2 size={16} /></Button>}
+    {zenMode && <Button variant="ghost" size="icon" className="-ml-1 h-7 w-7" onClick={() => setZenMode(false)} aria-label={t("Exit Zen mode")} data-tooltip={t("Exit Zen mode ({0})", [ZEN_MODE_SHORTCUT])}><Minimize2 size={16} /></Button>}
     <nav className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden font-mono text-xs" title={url}>
       {kind === "website" ? <Globe size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" /> : <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-foreground/75" fill="currentColor" aria-hidden="true"><path d={brandPaths[kind]} /></svg>}
       <span className="min-w-0 truncate text-muted-foreground">{kind === "website" ? source : <>{source.slice(0, separator)}<span className="px-0.5 text-muted-foreground/50">/</span><span className="font-medium text-foreground/75">{source.slice(separator + 1)}</span></>}</span>
@@ -58,7 +58,7 @@ export function WebPreviewToolbar(props: Props) {
     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={toggleTheme} aria-label={t("Toggle theme")}>{dark ? <Sun size={14} /> : <Moon size={14} />}</Button>
     <Button variant="ghost" size="icon" className={`h-7 w-7 ${outlineOpen && !raw ? "bg-accent" : ""}`} onClick={() => setOutlineOpen(!outlineOpen)} disabled={raw} aria-label={t("Toggle outline")} aria-pressed={outlineOpen && !raw}><TableOfContents size={16} /></Button>
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild><Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={t("File actions")} title={t("File actions")}><MoreHorizontal size={16} /></Button></DropdownMenu.Trigger>
+      <DropdownMenu.Trigger asChild><Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={t("File actions")} data-tooltip={t("File actions")}><MoreHorizontal size={16} /></Button></DropdownMenu.Trigger>
       <DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={8} style={{ minWidth: "11rem", zIndex: 100000 }} className={menuContent} onCloseAutoFocus={event => {
         if (enteringZenMode.current) { enteringZenMode.current = false; event.preventDefault() }
       }}>

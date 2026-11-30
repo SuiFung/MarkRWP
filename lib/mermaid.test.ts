@@ -8,9 +8,63 @@ vi.mock("pele", async (importOriginal) => ({
 }))
 
 import { PeleError, render } from "pele"
-import { renderMermaidBlocks, rerenderMermaidBlocks } from "./mermaid"
+import { installImageViewers, renderMermaidBlocks, rerenderMermaidBlocks } from "./mermaid"
+import { createRenderedClipboardPayload } from "./rendered-copy"
 
 const mockRender = render as unknown as ReturnType<typeof vi.fn>
+
+describe("image viewer", () => {
+  it("uses diagram controls while preserving the linked image and its inline view", () => {
+    const root = document.createElement("div")
+    root.innerHTML = '<p><a href="original.png"><img src="thumbnail.png" alt="Preview"></a></p>'
+    document.body.append(root)
+    const image = root.querySelector("img")!
+    const dispose = installImageViewers(root)
+    try {
+      const viewer = root.querySelector<HTMLElement>(".image-viewer")!
+      const button = (label: string) => viewer.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!
+      const viewport = viewer.querySelector<HTMLElement>(".mermaid-viewport")!
+      expect(viewer.querySelector("a img")).toBe(image)
+      button("Zoom in").click()
+      expect(viewer.dataset.mermaidScale).toBe("1.25")
+      button("Expand image").click()
+      expect(viewer.parentElement).toBe(document.body)
+      expect(viewer.getAttribute("aria-label")).toBe("Expanded image")
+      button("Pan image").click()
+      expect(viewer.classList.contains("is-pan-enabled")).toBe(true)
+      viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))
+      expect(viewer.dataset.mermaidX).toBe("24")
+      button("Reset image view").click()
+      expect(viewer.dataset.mermaidX).toBe("0")
+      viewport.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+      expect(root.contains(viewer)).toBe(true)
+      expect(viewer.dataset.mermaidScale).toBe("1.25")
+      expect(createRenderedClipboardPayload(root).html).toBe('<p><a href="original.png"><img src="thumbnail.png" alt="Preview"></a></p>')
+    } finally {
+      dispose()
+      root.remove()
+    }
+  })
+
+  it("restores the document when its preview is replaced while an image is expanded", () => {
+    const root = document.createElement("div")
+    root.innerHTML = '<img src="thumbnail.png" alt="Preview">'
+    document.body.append(root)
+    const dispose = installImageViewers(root)
+    const expand = root.querySelector<HTMLButtonElement>('[aria-label="Expand image"]')!
+    try {
+      expand.click()
+      expect(root.inert).toBe(true)
+      root.replaceChildren()
+      dispose()
+      expect(document.querySelector(".image-viewer.is-expanded")).toBeNull()
+      expect(root.inert).toBe(false)
+    } finally {
+      dispose()
+      root.remove()
+    }
+  })
+})
 
 describe("renderMermaidBlocks", () => {
   beforeEach(() => {

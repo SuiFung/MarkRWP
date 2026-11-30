@@ -236,7 +236,7 @@ export function ReadabilityHeadingControl({ section, result, status, wholeDocume
     onKeyDown={(event) => {
       if (event.key === "Escape" && open) { setOpen(false); event.stopPropagation() }
     }}>
-    <button type="button" className={`readability-pill ${status === "outdated" ? "is-outdated" : result ? weak ? "needs-work" : "is-clear" : ""}`} aria-label={description} title={description}
+    <button type="button" className={`readability-pill ${status === "outdated" ? "is-outdated" : result ? weak ? "needs-work" : "is-clear" : ""}`} aria-label={description} data-tooltip={description}
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={(event) => {
         event.stopPropagation()
         setOpen(!open)
@@ -256,7 +256,7 @@ export function ReadabilityHeadingControl({ section, result, status, wholeDocume
         </span>
       </span>
       {status === "outdated" && <span className="readability-outdated">{t("Section changed since this check.")}</span>}
-      {result && <TooltipProvider delayDuration={200} disableHoverableContent><span className="readability-scores">{scoredReadabilityDimensions(result.scores).map(([key, name, judges, lowers]) => {
+      {result && <TooltipProvider disableHoverableContent><span className="readability-scores">{scoredReadabilityDimensions(result.scores).map(([key, name, judges, lowers]) => {
         const score = result.scores[key]
         const band = readabilityBand(score)
         const count = sentenceCounts.get(key as ReadabilityDimension)?.size ?? 0
@@ -309,7 +309,7 @@ export function ReadabilityHeadingControl({ section, result, status, wholeDocume
           </span>}
           {current && <>
             <button type="button" className="readability-finding" disabled={!found}
-              title={found ? t("Jump to this text") : t("This text is not visible in the page")} onClick={() => goTo(position)}>
+              data-tooltip={found ? t("Jump to this text") : t("This text is not visible in the page")} onClick={() => goTo(position)}>
               <span className="readability-finding-head">
                 <span className="readability-finding-kind">{block ? t("Paragraph") : t("Sentence")}</span>
                 {suggested && <span className="readability-format-change" aria-label={t("Prose, better as {0}", [t(formatName[suggested])])}>

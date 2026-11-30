@@ -4,9 +4,7 @@ import {
   BookOpen,
   Check,
   ChevronRight,
-  Columns2,
   Copy,
-  Eye,
   Link2,
   Maximize2,
   Minimize2,
@@ -14,7 +12,6 @@ import {
   Moon,
   MoreHorizontal,
   MoveHorizontal,
-  Pencil,
   Printer,
   RefreshCw,
   Share2,
@@ -24,6 +21,7 @@ import {
 } from "lucide-react"
 import React from "react"
 import { ZEN_MODE_SHORTCUT } from "~components/content-zen-mode"
+import { MarkdownModeSwitch } from "~components/markdown-mode-switch"
 import { Button } from "~components/ui/button"
 import { Separator } from "~components/ui/separator"
 import {
@@ -157,12 +155,12 @@ export function ContentToolbar({
             {/* Zen mode keeps the file tree hidden, so its toggle becomes the way out. */}
             {zenMode ? (
               <Button variant="ghost" size="icon" className="-ml-1 h-7 w-7" onClick={() => setZenMode(false)}
-                aria-label={t("Exit Zen mode")} title={t("Exit Zen mode ({0})", [ZEN_MODE_SHORTCUT])}>
+                aria-label={t("Exit Zen mode")} data-tooltip={t("Exit Zen mode ({0})", [ZEN_MODE_SHORTCUT])}>
                 <Minimize2 size={16} />
               </Button>
             ) : (
               <SidebarTrigger className={`-ml-1 ${leftOpen ? "bg-accent" : ""}`}
-                aria-label={leftOpen ? t("Hide file tree") : t("Show file tree")} title={leftOpen ? t("Hide file tree") : t("Show file tree")} />
+                aria-label={leftOpen ? t("Hide file tree") : t("Show file tree")} data-tooltip={leftOpen ? t("Hide file tree") : t("Show file tree")} />
             )}
             <Separator orientation="vertical" className="mr-2 h-4" />
           </>
@@ -194,7 +192,7 @@ export function ContentToolbar({
                 </React.Fragment>
               ))}
             </div>
-            <TooltipProvider delayDuration={200} disableHoverableContent>
+            <TooltipProvider disableHoverableContent>
               <div className="flex shrink-0 items-center gap-1">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -296,41 +294,14 @@ export function ContentToolbar({
             onClick={requestReloadFromDisk}
             disabled={reloadLoading || content === null || saveState === "saving"}
             className="h-8 shrink-0 gap-1.5 px-2 text-xs"
-            title={diskChanged ? t("This file changed on disk. Reload to see the changes.") : t("Reload current file from disk")}
+            data-tooltip={diskChanged ? t("This file changed on disk. Reload to see the changes.") : t("Reload current file from disk")}
             aria-label={t("Reload from disk")}>
             <RefreshCw size={14} className={reloadLoading ? "animate-spin" : ""} />
             {reloadLoading ? t("Reloading…") : t("Reload")}
           </Button>
 
           {isMdFile && (
-            <div
-              role="group"
-              aria-label={t("Markdown display mode")}
-              className="flex items-center overflow-hidden rounded-md border text-xs font-medium">
-              {([
-                ["preview", "Preview", Eye],
-                ["source", "Source", Pencil],
-                ["split", "Split", Columns2],
-              ] as const).map(([nextMode, label, Icon], index) => (
-                <button
-                  key={nextMode}
-                  type="button"
-                  onClick={() => selectMode(nextMode)}
-                  title={t(label)}
-                  aria-label={t("{0} mode", [t(label)])}
-                  aria-pressed={mode === nextMode}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 transition-colors ${
-                    index > 0 ? "border-l" : ""
-                  } ${
-                    mode === nextMode
-                      ? "bg-accent text-foreground"
-                      : "hover:bg-accent/50"
-                  }`}>
-                  <Icon size={13} strokeWidth={1.8} />
-                  <span className="hidden lg:inline">{t(label)}</span>
-                </button>
-              ))}
-            </div>
+            <MarkdownModeSwitch mode={mode} onSelect={selectMode} />
           )}
           <Button
             variant="ghost"
@@ -370,7 +341,7 @@ export function ContentToolbar({
               aria-pressed={reviewOverlayOpen}
               aria-expanded={reviewOverlayOpen}
               aria-controls="markside-review-overlay"
-              title={reviewNotice ? t("Review: {0}", [t(reviewNotice.message)]) : t("Review")}>
+              data-tooltip={reviewNotice ? t("Review: {0}", [t(reviewNotice.message)]) : t("Review")}>
               <MessageSquare size={16} />
               {(reviewItemCount > 0 || reviewNotice) && (
                 <span
@@ -412,7 +383,7 @@ export function ContentToolbar({
                 size="icon"
                 className="h-7 w-7"
                 aria-label={t("File actions")}
-                title={t("File actions")}>
+                data-tooltip={t("File actions")}>
                 <MoreHorizontal size={16} />
               </Button>
             </DropdownMenu.Trigger>
@@ -498,7 +469,7 @@ export function ContentToolbar({
                 )}
                 {isMdFile && previewVisible && (
                   <DropdownMenu.CheckboxItem checked={numberHeadings} disabled={headingsAlreadyNumbered}
-                    title={headingsAlreadyNumbered ? t("This document numbers its own headings.") : undefined}
+                    data-tooltip={headingsAlreadyNumbered ? t("This document numbers its own headings.") : undefined}
                     onCheckedChange={(checked) => {
                       setNumberHeadings(checked)
                       void chrome.storage.local.set({ numberHeadings: checked })

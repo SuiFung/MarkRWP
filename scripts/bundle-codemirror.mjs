@@ -26,6 +26,7 @@ writeFileSync(
   [
     'export * from "@codemirror/state"',
     'export * from "@codemirror/view"',
+    'export { undo, redo, undoDepth, redoDepth } from "@codemirror/commands"',
     'export { basicSetup } from "codemirror"',
     'export { markdown } from "@codemirror/lang-markdown"',
     'export { oneDark } from "@codemirror/theme-one-dark"',

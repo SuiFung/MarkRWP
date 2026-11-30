@@ -12,7 +12,7 @@ const REVEAL_CUE_DEPTH = 48
 const ESCAPE_LAYERS = "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], .mermaid-block.is-expanded"
 
 export function readZenModeSession() {
-  return sessionStorage.getItem(ZEN_MODE_SESSION_KEY) === "on"
+  return sessionStorage.getItem(ZEN_MODE_SESSION_KEY) !== "off"
 }
 
 interface UseContentZenModeOptions {
@@ -32,8 +32,7 @@ export function useContentZenMode({ zenMode, setZenMode, escapeClosesPanel, pers
 
   useEffect(() => {
     if (persistZenMode) persistZenMode(zenMode)
-    else if (zenMode) sessionStorage.setItem(ZEN_MODE_SESSION_KEY, "on")
-    else sessionStorage.removeItem(ZEN_MODE_SESSION_KEY)
+    else sessionStorage.setItem(ZEN_MODE_SESSION_KEY, zenMode ? "on" : "off")
     setHintVisible(zenMode)
     setToolbarRevealed(false)
     setPointerNearTop(false)

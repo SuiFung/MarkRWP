@@ -19,6 +19,7 @@ import {
   getThemePreference
 } from "~lib/theme-preference"
 import { installHtmlEmbedNavigationPolicy } from "~lib/html-embed"
+import { installControlTooltips } from "~lib/control-tooltip"
 import { getInterfaceLanguage, loadInterfaceLanguagePreference } from "~lib/i18n"
 import {
   readInitialFileContent
@@ -125,6 +126,7 @@ async function bootstrap() {
     const mount = document.createElement("div")
     mount.id = "markside-mount"
     document.body.appendChild(mount)
+    installControlTooltips(document)
     const [, zen] = await Promise.all([
       loadInterfaceLanguagePreference().catch(() => "auto" as const),
       chrome.runtime.sendMessage({ type: "get-web-zen-mode" }).catch(() => null),
@@ -157,6 +159,7 @@ async function bootstrap() {
   mount.lang = getInterfaceLanguage()
   mount.style.cssText = "height:100%;display:flex;flex-direction:column"
   document.body.appendChild(mount)
+  installControlTooltips(document)
   const [initialMode, initialSplitPercent, initialPaneWidthPreferences, initialThemePreference, initialOutlineOpen, initialLeftOpen, newFile] = await Promise.all([
     getMarkdownMode().catch(() => "preview" as const),
     getSplitPercent().catch(() => DEFAULT_SPLIT_PERCENT),

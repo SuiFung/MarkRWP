@@ -158,7 +158,7 @@ function TreeNode({
             <span className="truncate text-sm">{node.name}</span>
             {reviewCount > 0 && (
               <span
-                title={t(reviewCount === 1 ? "{0} review item" : "{0} review items", [reviewCount])}
+                data-tooltip={t(reviewCount === 1 ? "{0} review item" : "{0} review items", [reviewCount])}
                 className="ml-auto min-w-4 rounded-full bg-amber-400/25 px-1 text-center text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                 {reviewCount}
               </span>

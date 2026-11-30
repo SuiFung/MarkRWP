@@ -37,7 +37,7 @@ export function ContentReviewFinishBar({ agentHandoff, review = null, panelOpen,
       <p role="status">{status}</p>
       <Button size="sm" className="h-7 shrink-0 text-xs" onClick={sendOffered ? () => void agentHandoff.send() : agentHandoff.finish}
         disabled={disabled || busy || (sendOffered && agentHandoff.disabled)} aria-busy={sendOffered ? agentHandoff.sending : agentHandoff.finishing}
-        title={sendOffered && agentHandoff.disabledReason ? t(agentHandoff.disabledReason) : undefined}>
+        data-tooltip={sendOffered && agentHandoff.disabledReason ? t(agentHandoff.disabledReason) : undefined}>
         {sendOffered ? agentHandoff.sending ? t("Sending review…") : t("Send review") : agentHandoff.finishing ? t("Finishing review…") : t("Finish review")}
       </Button>
       {agentHandoff.error && <p role="alert" className="w-full text-xs text-destructive">{t(agentHandoff.error)}</p>}

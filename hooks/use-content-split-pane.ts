@@ -1,4 +1,5 @@
 import React,{ useEffect,useRef,useState } from "react"
+import type { RawEditorHandle } from "~components/raw-editor"
 import {
   clampSplitPercent,
   getSplitMinWidth,
@@ -28,7 +29,7 @@ export function useSplitPercent(initialSplitPercent: number) {
     const container = splitContainerRef.current
     if (!container) return
     const rect = container.getBoundingClientRect()
-    const desired = ((clientX - rect.left) / rect.width) * 100
+    const desired = ((rect.right - clientX) / rect.width) * 100
     previewPercentRef.current = clampSplitPercent(desired, rect.width)
     setPreviewPercent(previewPercentRef.current)
   }
@@ -55,6 +56,148 @@ export function useSplitPercent(initialSplitPercent: number) {
     storeSplitPercent,
     adjustSplitBy,
   }
+}
+
+type ScrollAnchor = [source: number, preview: number]
+
+function mapScrollOffset(offset: number, anchors: ScrollAnchor[], from: 0 | 1) {
+  const to = from === 0 ? 1 : 0
+  const next = anchors.findIndex(anchor => anchor[from] >= offset)
+  const end = next === -1 ? anchors.length - 1 : next
+  if (end === 0) return anchors[0][to]
+  const before = anchors[end - 1]
+  const after = anchors[end]
+  const progress = (offset - before[from]) / (after[from] - before[from])
+  return before[to] + progress * (after[to] - before[to])
+}
+
+export function connectSplitScroll(
+  source: HTMLElement,
+  preview: HTMLElement,
+  getSourceLineOffsets: RawEditorHandle["getSourceLineOffsets"],
+  canSync: () => boolean,
+) {
+  const lastTop = new Map([[source, source.scrollTop], [preview, preview.scrollTop]])
+  let previewMarkers: { line: number; offset: number }[] | null = null
+  let measuredWidth = 0
+  let measuredHeight = 0
+  const invalidateMarkers = () => { previewMarkers = null }
+  const observer = new MutationObserver(invalidateMarkers)
+  observer.observe(preview, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "class", "data-source-line"] })
+  preview.addEventListener("load", invalidateMarkers, true)
+
+  const measureAnchors = (): ScrollAnchor[] => {
+    const sourceHeight = source.scrollHeight
+    const previewHeight = preview.scrollHeight
+    if (!previewMarkers || measuredWidth !== preview.clientWidth || measuredHeight !== previewHeight) {
+      measuredWidth = preview.clientWidth
+      measuredHeight = previewHeight
+      const previewTop = preview.getBoundingClientRect().top + preview.clientTop - preview.scrollTop
+      previewMarkers = Array.from(preview.querySelectorAll<HTMLElement>("[data-source-line]")).flatMap(marker => {
+        if (marker.closest("[data-reload-removed], .is-expanded") || marker.getClientRects().length === 0) return []
+        return [{ line: Number(marker.dataset.sourceLine), offset: marker.getBoundingClientRect().top - previewTop }]
+      })
+    }
+    const sourceOffsets = getSourceLineOffsets(previewMarkers.map(marker => marker.line))
+    const anchors: ScrollAnchor[] = [[0, 0]]
+    previewMarkers.forEach(({ offset: previewOffset }, index) => {
+      const sourceOffset = sourceOffsets[index]
+      if (sourceOffset === undefined) return
+      // Nested blocks can share a line or a position. Keep the first anchor at each position.
+      const previous = anchors[anchors.length - 1]
+      if (sourceOffset <= previous[0] || previewOffset <= previous[1]) return
+      if (sourceOffset >= sourceHeight || previewOffset >= previewHeight) return
+      anchors.push([sourceOffset, previewOffset])
+    })
+    if (anchors.length > 1) anchors.push([sourceHeight, previewHeight])
+    return anchors
+  }
+
+  const sync = (from: HTMLElement, to: HTMLElement) => {
+    const fromRange = from.scrollHeight - from.clientHeight
+    const toRange = to.scrollHeight - to.clientHeight
+    if (!canSync() || fromRange <= 0 || toRange <= 0) return
+    const offset = from.scrollTop
+    let top = 0
+    if (offset >= fromRange - 1) top = toRange
+    else if (offset > 0) {
+      const anchors = measureAnchors()
+      const mapped = anchors.length > 1
+        ? mapScrollOffset(offset, anchors, from === source ? 0 : 1)
+        : offset / fromRange * toRange
+      top = Math.round(Math.max(0, Math.min(toRange, mapped)))
+    }
+    if (Math.abs(top - to.scrollTop) < 1) return
+    to.scrollTop = top
+    // Remember the actual value so the scroll event from this write does not
+    // move the pane the user is scrolling.
+    lastTop.set(to, to.scrollTop)
+  }
+
+  const follow = (from: HTMLElement, to: HTMLElement) => {
+    if (from.scrollTop === lastTop.get(from)) return
+    lastTop.set(from, from.scrollTop)
+    sync(from, to)
+  }
+
+  const fromSource = () => follow(source, preview)
+  const fromPreview = () => follow(preview, source)
+  source.addEventListener("scroll", fromSource, { passive: true })
+  preview.addEventListener("scroll", fromPreview, { passive: true })
+
+  return {
+    syncFromSource: () => sync(source, preview),
+    syncFromPreview: () => sync(preview, source),
+    disconnect() {
+      observer.disconnect()
+      preview.removeEventListener("load", invalidateMarkers, true)
+      source.removeEventListener("scroll", fromSource)
+      preview.removeEventListener("scroll", fromPreview)
+    },
+  }
+}
+
+export function useSplitScroll({ enabled, sourceVisible, editorRef, previewRef, renderedContent, sourceContent }: {
+  enabled: boolean
+  sourceVisible: boolean
+  editorRef: React.RefObject<RawEditorHandle>
+  previewRef: React.RefObject<HTMLDivElement>
+  renderedContent: string | null
+  sourceContent: string
+}) {
+  const sourceWasVisible = useRef(false)
+  const connectionRef = useRef<ReturnType<typeof connectSplitScroll> | null>(null)
+  const sourceMatchesPreview = useRef(false)
+  sourceMatchesPreview.current = renderedContent === sourceContent
+
+  useEffect(() => {
+    const wasSourceVisible = sourceWasVisible.current
+    sourceWasVisible.current = sourceVisible
+    const editor = editorRef.current
+    const source = editor?.getScrollElement()
+    const preview = previewRef.current
+    if (!enabled || !editor || !source || !preview) return
+
+    const connection = connectSplitScroll(source, preview, editor.getSourceLineOffsets, () => sourceMatchesPreview.current)
+    connectionRef.current = connection
+    // Wait for the first Preview render before reading either scroll range.
+    const frame = requestAnimationFrame(wasSourceVisible ? connection.syncFromSource : connection.syncFromPreview)
+    return () => {
+      cancelAnimationFrame(frame)
+      connection.disconnect()
+      connectionRef.current = null
+    }
+  }, [enabled, sourceVisible, editorRef, previewRef])
+
+  useEffect(() => {
+    if (!enabled) return
+    // Editing can change the rendered height without moving the source scroller.
+    const frame = requestAnimationFrame(() => {
+      const source = editorRef.current?.getScrollElement()
+      if (source?.contains(document.activeElement)) connectionRef.current?.syncFromSource()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [enabled, editorRef, renderedContent])
 }
 
 export function useContentSplitPane({

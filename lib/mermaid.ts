@@ -5,9 +5,11 @@ let idCounter = 0
 
 const VEGA_LITE = "vega-lite"
 
-const MIN_SCALE = 0.5
+const MIN_SCALE = 0.01
 const MAX_MANUAL_SCALE = 16
 const SCALE_STEP = 0.25
+const WHEEL_SCALE_PER_PIXEL = 0.005
+const MAX_WHEEL_SCALE_DELTA = 0.21
 const FALLBACK_DEFAULT_SCALE = 1.25
 const MIN_DEFAULT_SCALE = 0.75
 const MAX_EXPANDED_DEFAULT_SCALE = 4
@@ -270,6 +272,7 @@ function expandDiagram(wrapper: HTMLElement): void {
   wrapper.setAttribute("role", "dialog")
   wrapper.setAttribute("aria-modal", "true")
   wrapper.setAttribute("aria-label", image ? t("Expanded image") : wrapper.dataset.mermaidLanguage === VEGA_LITE ? t("Expanded Vega-Lite chart") : t("Expanded Mermaid diagram"))
+  setPanEnabled(wrapper, true)
   if (background) background.inert = true
   document.documentElement.style.overflow = "hidden"
   fitViewportToDefaultScale(wrapper)
@@ -325,6 +328,7 @@ function createButton(
 function installInteractions(wrapper: HTMLElement, viewport: HTMLElement): (() => void) | undefined {
   if (wrapper.dataset.mermaidInteractive === "true") return
   wrapper.dataset.mermaidInteractive = "true"
+  let wheelZoomTimer: number | null = null
 
   wrapper.addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>(
@@ -350,7 +354,23 @@ function installInteractions(wrapper: HTMLElement, viewport: HTMLElement): (() =
         return
       }
       event.preventDefault()
-      zoom(wrapper, event.deltaY < 0 ? SCALE_STEP : -SCALE_STEP)
+      const deltaModeScale = event.deltaMode === 1
+        ? 16
+        : event.deltaMode === 2
+          ? Math.max(viewport.clientHeight, 16)
+          : 1
+      const scaleDelta = Math.max(
+        -MAX_WHEEL_SCALE_DELTA,
+        Math.min(MAX_WHEEL_SCALE_DELTA, -event.deltaY * deltaModeScale * WHEEL_SCALE_PER_PIXEL),
+      )
+      if (scaleDelta === 0) return
+      viewport.classList.add("is-wheel-zooming")
+      if (wheelZoomTimer !== null) window.clearTimeout(wheelZoomTimer)
+      wheelZoomTimer = window.setTimeout(() => {
+        viewport.classList.remove("is-wheel-zooming")
+        wheelZoomTimer = null
+      }, 120)
+      zoom(wrapper, scaleDelta)
     },
     { passive: false }
   )
@@ -487,10 +507,10 @@ function setViewerMedia(
     panTooltip.textContent = t(image ? "Drag to reposition the image." : "Drag to reposition the diagram.")
     panButton.setAttribute("aria-describedby", panTooltipId)
     navigationControls.append(
-      selectButton,
-      selectTooltip,
       panButton,
-      panTooltip
+      panTooltip,
+      selectButton,
+      selectTooltip
     )
 
     const zoomControls = document.createElement("div")

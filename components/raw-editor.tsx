@@ -193,7 +193,7 @@ const markdownSourceTheme = EditorView.theme({
     lineHeight: "1.7",
     overscrollBehavior: "contain",
   },
-  ".cm-content": { padding: "1.5rem 1.25rem 2.5rem 0.5rem" },
+  ".cm-content": { padding: "0.75rem 1.25rem 2.5rem 0.5rem" },
 })
 
 // Dark-mode override — strips oneDark's own background so the editor blends with

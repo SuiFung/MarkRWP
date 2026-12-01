@@ -11,9 +11,9 @@ describe("document statistics", () => {
     expect(formatDocumentStats("hello")).toBe("1 word · <1 min read")
   })
 
-  it("counts raw Markdown chunks across whitespace, including syntax and metadata", () => {
+  it("counts readable Chinese characters and words without Markdown syntax", () => {
     const source = "---\ntitle: Test\n---\n# Heading\n\n```js\nconst x = 1\n```\n[link](https://example.com)\t你好\u00a0world"
-    expect(formatDocumentStats(source)).toBe("15 words · <1 min read")
+    expect(formatDocumentStats(source)).toBe("8 words · <1 min read")
   })
 
   it.each([

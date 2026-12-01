@@ -1,7 +1,7 @@
 import { t } from "~lib/i18n"
 // components/SidebarRight.tsx
 import { ChevronRight, X } from "lucide-react"
-import React, { useEffect, useRef } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 import {
   Collapsible,
@@ -33,8 +33,57 @@ interface SidebarRightProps {
 const outlineButtonClass = "h-auto min-h-8 cursor-pointer rounded-md px-3 py-1.5 text-[13px] leading-5 text-muted-foreground transition-colors " +
   "hover:bg-transparent hover:text-foreground " +
   "data-[active=true]:bg-muted/75 data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:hover:bg-muted/75 " +
-  "data-[state=open]:hover:bg-transparent data-[state=open]:hover:text-foreground data-[state=open]:data-[active=true]:hover:bg-muted/75 " +
   "data-[active=true]:[&>span]:font-semibold"
+
+const outlineSectionToggleClass = "absolute right-0 top-0 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors " +
+  "hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+
+interface CollapsibleOutlineHeadingProps {
+  title: string
+  active: boolean
+  onSelect: () => void
+  rowClassName: string
+  titleClassName: string
+  itemClassName?: string
+  compactChevron?: boolean
+  children: React.ReactNode
+}
+
+function CollapsibleOutlineHeading({
+  title,
+  active,
+  onSelect,
+  rowClassName,
+  titleClassName,
+  itemClassName = "",
+  compactChevron = false,
+  children,
+}: CollapsibleOutlineHeadingProps) {
+  const [expanded, setExpanded] = useState(true)
+
+  return (
+    <Collapsible open={expanded} onOpenChange={setExpanded} className="group/outline-collapsible">
+      <SidebarMenuItem className={`relative ${itemClassName}`}>
+        <SidebarMenuButton
+          aria-current={active ? "location" : undefined}
+          isActive={active}
+          onClick={onSelect}
+          className={rowClassName}>
+          <span className={titleClassName}>{title}</span>
+        </SidebarMenuButton>
+        <CollapsibleTrigger asChild>
+          <button
+            type="button"
+            aria-label={t(expanded ? "Collapse {0}" : "Expand {0}", [title])}
+            className={outlineSectionToggleClass}>
+            <ChevronRight className={`${compactChevron ? "h-3 w-3" : "h-3.5 w-3.5"} shrink-0 transition-transform group-data-[state=open]/outline-collapsible:rotate-90`} />
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>{children}</CollapsibleContent>
+      </SidebarMenuItem>
+    </Collapsible>
+  )
+}
 
 export function SidebarRight({
   headings,
@@ -108,7 +157,6 @@ export function SidebarRight({
         aria-current={item.id === activeHeadingId ? "location" : undefined}
         isActive={item.id === activeHeadingId}
         onClick={() => scrollTo(item.id)}
-        data-tooltip={item.title}
         className={`${outlineButtonClass} ${pl}`}>
         <span className="truncate">{item.title}</span>
       </SidebarMenuButton>
@@ -119,28 +167,20 @@ export function SidebarRight({
   const renderH2InH1 = (sub: OutlineGroup, key: number) => {
     if (sub.items.length > 0) {
       return (
-        <Collapsible key={key} defaultOpen className="group/h2-collapsible">
-          <SidebarMenuItem>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuButton
-                aria-current={sub.id === activeHeadingId ? "location" : undefined}
-                isActive={sub.id === activeHeadingId}
-                onClick={() => scrollTo(sub.id)}
-                data-tooltip={sub.title}
-                className={`${outlineButtonClass} pl-5`}>
-                <span className="flex-1 truncate font-medium">{sub.title}</span>
-                <ChevronRight className="ml-auto h-3 w-3 shrink-0 transition-transform group-data-[state=open]/h2-collapsible:rotate-90" />
-              </SidebarMenuButton>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="ml-5 border-l border-sidebar-border">
-                <SidebarMenu>
-                  {sub.items.map((item) => renderLeaf(item, item.level >= 4 ? "pl-7" : "pl-4"))}
-                </SidebarMenu>
-              </div>
-            </CollapsibleContent>
-          </SidebarMenuItem>
-        </Collapsible>
+        <CollapsibleOutlineHeading
+          key={key}
+          title={sub.title}
+          active={sub.id === activeHeadingId}
+          onSelect={() => scrollTo(sub.id)}
+          rowClassName={`${outlineButtonClass} pl-5 pr-10`}
+          titleClassName="flex-1 truncate font-medium"
+          compactChevron>
+          <div className="ml-5 border-l border-sidebar-border">
+            <SidebarMenu>
+              {sub.items.map((item) => renderLeaf(item, item.level >= 4 ? "pl-7" : "pl-4"))}
+            </SidebarMenu>
+          </div>
+        </CollapsibleOutlineHeading>
       )
     }
     return (
@@ -149,7 +189,6 @@ export function SidebarRight({
           aria-current={sub.id === activeHeadingId ? "location" : undefined}
           isActive={sub.id === activeHeadingId}
           onClick={() => scrollTo(sub.id)}
-          data-tooltip={sub.title}
           className={`${outlineButtonClass} pl-5`}>
           <span className="truncate font-medium">{sub.title}</span>
         </SidebarMenuButton>
@@ -171,27 +210,19 @@ export function SidebarRight({
       const hasChildren = group.subgroups.length > 0 || group.items.length > 0
       if (hasChildren) {
         return (
-          <Collapsible key={gi} defaultOpen className="group/collapsible">
-            <SidebarMenuItem className={gi > 0 ? "mt-2" : ""}>
-              <CollapsibleTrigger asChild>
-                <SidebarMenuButton
-                  aria-current={group.id === activeHeadingId ? "location" : undefined}
-                  isActive={group.id === activeHeadingId}
-                  onClick={() => scrollTo(group.id)}
-                  data-tooltip={group.title}
-                  className={outlineButtonClass}>
-                  <span className="flex-1 truncate text-sm font-semibold">{group.title}</span>
-                  <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenu>
-                  {group.subgroups.map((sub, si) => renderH2InH1(sub, si))}
-                  {group.items.map((item) => renderLeaf(item, "pl-5"))}
-                </SidebarMenu>
-              </CollapsibleContent>
-            </SidebarMenuItem>
-          </Collapsible>
+          <CollapsibleOutlineHeading
+            key={gi}
+            title={group.title}
+            active={group.id === activeHeadingId}
+            onSelect={() => scrollTo(group.id)}
+            itemClassName={gi > 0 ? "mt-2" : ""}
+            rowClassName={`${outlineButtonClass} pr-10`}
+            titleClassName="flex-1 truncate text-sm font-semibold">
+            <SidebarMenu>
+              {group.subgroups.map((sub, si) => renderH2InH1(sub, si))}
+              {group.items.map((item) => renderLeaf(item, "pl-5"))}
+            </SidebarMenu>
+          </CollapsibleOutlineHeading>
         )
       }
       // H1 with no children — flat
@@ -201,7 +232,6 @@ export function SidebarRight({
             aria-current={group.id === activeHeadingId ? "location" : undefined}
             isActive={group.id === activeHeadingId}
             onClick={() => scrollTo(group.id)}
-            data-tooltip={group.title}
             className={outlineButtonClass}>
             <span className="truncate text-sm font-semibold">{group.title}</span>
           </SidebarMenuButton>
@@ -212,28 +242,19 @@ export function SidebarRight({
     // Standalone H2 at top level (no parent H1)
     if (group.items.length > 0) {
       return (
-        <Collapsible key={gi} defaultOpen className="group/collapsible">
-          <SidebarMenuItem>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuButton
-                aria-current={group.id === activeHeadingId ? "location" : undefined}
-                isActive={group.id === activeHeadingId}
-                onClick={() => scrollTo(group.id)}
-                data-tooltip={group.title}
-                className={outlineButtonClass}>
-                <span className="flex-1 truncate font-medium">{group.title}</span>
-                <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-90" />
-              </SidebarMenuButton>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="ml-2 border-l border-sidebar-border">
-                <SidebarMenu>
-                  {group.items.map((item) => renderLeaf(item, item.level >= 4 ? "pl-7" : "pl-4"))}
-                </SidebarMenu>
-              </div>
-            </CollapsibleContent>
-          </SidebarMenuItem>
-        </Collapsible>
+        <CollapsibleOutlineHeading
+          key={gi}
+          title={group.title}
+          active={group.id === activeHeadingId}
+          onSelect={() => scrollTo(group.id)}
+          rowClassName={`${outlineButtonClass} pl-5 pr-10`}
+          titleClassName="flex-1 truncate font-medium">
+          <div className="ml-2 border-l border-sidebar-border">
+            <SidebarMenu>
+              {group.items.map((item) => renderLeaf(item, item.level >= 4 ? "pl-7" : "pl-4"))}
+            </SidebarMenu>
+          </div>
+        </CollapsibleOutlineHeading>
       )
     }
 
@@ -244,7 +265,6 @@ export function SidebarRight({
           aria-current={group.id === activeHeadingId ? "location" : undefined}
           isActive={group.id === activeHeadingId}
           onClick={() => scrollTo(group.id)}
-          data-tooltip={group.title}
           className={outlineButtonClass}>
           <span className="truncate font-medium">{group.title}</span>
           </SidebarMenuButton>

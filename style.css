@@ -410,6 +410,8 @@ li[data-reload-removed]::marker {
 .prose :is(ul, ol) { padding-left: 2rem; }
 .prose li { margin: 0; padding-left: 0; }
 .prose li > :is(p, ul, ol) { margin-top: 0; margin-bottom: 0; }
+/* Loose list items wrap each paragraph in <p>; restore the regular paragraph gap between them. */
+.prose li > p + p { margin-top: 1rem; }
 .prose li > :is(ul, ol) { margin-top: 0.5rem; }
 .prose > :first-child { margin-top: 0; }
 .prose strong { font-weight: 600; }
@@ -434,6 +436,7 @@ li[data-reload-removed]::marker {
 }
 .dark .prose blockquote:not([class])::before { background: rgb(255 255 255 / 15%); }
 .prose blockquote:not([class]) > p { margin: 0; }
+.prose blockquote:not([class]) > p + p { margin-top: 1rem; }
 .prose blockquote:not([class]) p:first-of-type::before,
 .prose blockquote:not([class]) p:last-of-type::after { content: none; }
 .prose hr {
@@ -1438,6 +1441,9 @@ button.readability-score-filter {
 .prose blockquote.question-decision > p {
   margin: 0;
 }
+.prose blockquote.question-decision > p + p {
+  margin-top: 1rem;
+}
 
 .prose blockquote.question-decision strong {
   color: var(--decision-color);
@@ -2239,7 +2245,7 @@ button.readability-score-filter {
   will-change: transform;
 }
 
-.mermaid-viewport.is-panning .mermaid-diagram {
+.mermaid-viewport:is(.is-panning, .is-wheel-zooming) .mermaid-diagram {
   transition: none;
 }
 
@@ -2466,8 +2472,9 @@ button[data-tooltip]:disabled {
   width: 100vw;
   height: 100vh;
   margin: 0;
-  padding: 1rem;
+  padding: 0;
   flex-direction: column;
+  border: 0;
   border-radius: 0;
   background: hsl(var(--background));
 }
@@ -2480,9 +2487,15 @@ button[data-tooltip]:disabled {
 }
 
 .mermaid-block.is-expanded .mermaid-toolbar {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  left: 0;
   width: 100%;
-  padding: 0 0 0.5rem;
+  padding: 0 1rem;
+  pointer-events: none;
 }
+.mermaid-block.is-expanded .mermaid-toolbar > * { pointer-events: auto; }
 
 /* The controls would cover the diagram's corner, so they appear only on hover or keyboard focus. */
 .mermaid-block:not(.is-expanded) .mermaid-toolbar {

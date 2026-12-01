@@ -124,7 +124,7 @@ export function FileRenderer({
     mode: initialMode,
     isMarkdown: isMdFile,
     leftOpenByDefault: initialLeftOpen,
-    outlineOpenByDefault: initialOutlineOpen !== false && window.innerWidth >= 1280,
+    outlineOpenByDefault: initialMode === "preview",
   })
   const [leftOpen, setLeftOpen] = useState(initialSidebarState.leftOpen)
   const chooseLeftOpen = (open: boolean) => {
@@ -139,9 +139,8 @@ export function FileRenderer({
   const { handle, rootUrl, status, openDirectory, reauthorize, folderError } = usePersistedDirectory()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [zenMode, setZenMode] = useState(readZenModeSession)
-  // Zen mode starts with the Outline hidden and toggles it separately, leaving
-  // the normal open state and saved preference unchanged.
-  const [zenOutlineOpen, setZenOutlineOpen] = useState(false)
+  // Zen mode keeps its own Outline state, independent of the normal layout.
+  const [zenOutlineOpen, setZenOutlineOpen] = useState(initialMode === "preview")
   useEffect(() => {
     if (!zenMode) setZenOutlineOpen(false)
   }, [zenMode])

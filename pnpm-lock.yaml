@@ -99,6 +99,9 @@ importers:
       dompurify:
         specifier: ^3.3.3
         version: 3.3.3
+      elkjs:
+        specifier: 0.12.2
+        version: 0.12.2
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
@@ -3432,6 +3435,9 @@ packages:
 
   electron-to-chromium@1.5.335:
     resolution: {integrity: sha512-q9n5T4BR4Xwa2cwbrwcsDJtHD/enpQ5S1xF1IAtdqf5AAgqDFmR/aakqH3ChFdqd/QXJhS3rnnXFtexU7rax6Q==}
+
+  elkjs@0.12.2:
+    resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -8566,6 +8572,8 @@ snapshots:
   dotenv@7.0.0: {}
 
   electron-to-chromium@1.5.335: {}
+
+  elkjs@0.12.2: {}
 
   emoji-regex@10.6.0: {}
 

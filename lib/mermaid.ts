@@ -1,4 +1,6 @@
 import { PeleError, render } from "pele"
+
+import { applyFlowchartLayout } from "./flowchart-layout"
 import { getInterfaceLanguage, t } from "./i18n"
 
 let idCounter = 0
@@ -106,9 +108,14 @@ async function renderChartSvg(code: string, container: HTMLElement): Promise<str
   })
 }
 
-function renderSvg(code: string, container: HTMLElement): string {
+async function renderSvg(code: string, container: HTMLElement): Promise<string> {
   const fontFamily = getComputedStyle(container).fontFamily || undefined
-  const svg = render(code, { fontFamily, idPrefix: `mermaid-${++idCounter}-` }).svg
+  const original = render(code, {
+    fontFamily,
+    idPrefix: `mermaid-${++idCounter}-`,
+    config: { flowchart: { rankSpacing: 28 } },
+  }).svg
+  const svg = await applyFlowchartLayout(code, original).catch(() => original)
   const animations = readEdgeAnimations(code)
   if (animations.size === 0) return svg
   return svg.replace(/<g class="pele-edge( [^"]*)?" data-id="([^"]+)"/g, (tag, classes = "", id: string) => {
@@ -622,7 +629,8 @@ export async function renderMermaidBlocks(container: HTMLElement): Promise<void>
     const language = codeEl.classList.contains("language-vega-lite") ? VEGA_LITE : undefined
 
     try {
-      const svg = language ? await renderChartSvg(code, container) : renderSvg(code, container)
+      const svg = language ? await renderChartSvg(code, container) : await renderSvg(code, container)
+      if (!pre.parentNode) continue
       const wrapper = document.createElement("div")
       wrapper.className = `mermaid-block not-prose${question ? " mermaid-question" : ""}`
       wrapper.dataset.mermaidSrc = code
@@ -656,7 +664,7 @@ export async function rerenderMermaidBlocks(container: HTMLElement): Promise<voi
     try {
       const svg = wrapper.dataset.mermaidLanguage === VEGA_LITE
         ? await renderChartSvg(code, container)
-        : renderSvg(code, container)
+        : await renderSvg(code, container)
       if (wrapper.classList.contains("mermaid-error")) {
         wrapper.className = `mermaid-block not-prose${question ? " mermaid-question" : ""}`
         delete wrapper.dataset.mermaidInteractive

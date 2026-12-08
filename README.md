@@ -21,10 +21,10 @@
 ## 本定制版的主要改动
 
 - 图片与图表交互优化：支持缩放、平移、展开与重置。
-- Preview / Split / Source 模式与文档大纲交互优化；预览默认显示大纲。
+- Preview / Split / Source 模式与大纲展开、折叠交互优化，预览默认显示大纲。
 - 编辑器表情选择、字数统计与源码编辑体验优化。
 - 统一的自定义 tooltip 样式。
-- Markdown 渲染增强：`\(...\)` 行内公式、同段多图并排、图片嵌入与段落间距优化。
+- Markdown 渲染增强：`\(...\)` 行内公式、同段多图并排、图片嵌入、段落间距与流程图布局优化。
 - Shiki 未内置语言的优雅回退（例如 `svg` 代码块按 XML 高亮），不再抛错。
 - 多语言文案、主题与样式的细节调整。
 - 相应测试与文档更新。
@@ -38,7 +38,7 @@
 | Markdown | markdown-it、DOMPurify、KaTeX |
 | 代码高亮 | Shiki（预打包） |
 | 编辑器 | CodeMirror 6（预打包） |
-| 图表 | Pele（Mermaid）、Vega-Lite |
+| 图表 | Pele（Mermaid）、ELK（流程图布局）、Vega-Lite |
 | 存储 | IndexedDB、`chrome.storage` |
 
 ## 本地开发

@@ -2940,6 +2940,10 @@ button[data-tooltip]:disabled {
     display: block;
     width: 100% !important;
   }
+
+  .mermaid-diagram svg[data-markrwp-flowchart-layout] {
+    max-height: calc(100vh - 6rem);
+  }
 }
 ::highlight(markside-review) {
   background-color: oklch(0.85 0.17 92 / 0.24);

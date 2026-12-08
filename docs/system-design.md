@@ -227,7 +227,9 @@ on disk or the Review is complete. Failures appear in place for retry. Narrow
 windows can wrap the row.
 
 Mermaid diagrams are rendered by Pele, which lays out labels in the document font
-and draws them as SVG text. Rendered diagrams keep zoom, pan, and reset controls
+and draws them as SVG text. For supported flowcharts with cross-group links or
+cycles, the extension uses ELK to arrange Pele's nodes and route their edges.
+The SVG keeps Pele's shapes, text and colors. Zoom, pan and reset controls live
 in a toolbar above an isolated viewport. Diagram colors come from CSS variables
 mapped to Markside's palette, so theme changes need no re-render. A typeface
 change replaces only the SVG inside the viewport so its current view remains
@@ -758,7 +760,7 @@ Opening that email link does not complete the automatic review-prompt sequence.
 
 Shiki and CodeMirror are pre-bundled with esbuild and aliased through `package.json` because Plasmo's Parcel pipeline cannot reliably bundle their ESM dependency graphs for this extension.
 
-Never import those packages directly. Use the project wrappers and update the matching bundle script when adding a language, theme, or editor dependency. Pele, which renders Mermaid diagrams, is bundled by Parcel directly and pinned to an exact version. The Vega-Lite engine is bundled from `lib/vega-engine.ts` and copied into the build by `scripts/fix-manifest.mjs`. See [ADR-0001](adr/0001-prebundle-esm-only-dependencies.md).
+Never import those packages directly. Use the project wrappers and update the matching bundle script when adding a language, theme, or editor dependency. Pele, which renders Mermaid diagrams, is bundled by Parcel directly and pinned to an exact version. `scripts/bundle-diagram-engines.mjs` builds the on-demand Vega-Lite and ELK engines, and `scripts/fix-manifest.mjs` copies them into the extension. See [ADR-0001](adr/0001-prebundle-esm-only-dependencies.md).
 
 ### No file watching
 

@@ -62,7 +62,7 @@ function CollapsibleOutlineHeading({
   const [expanded, setExpanded] = useState(true)
 
   return (
-    <Collapsible open={expanded} onOpenChange={setExpanded} className="group/outline-collapsible">
+    <Collapsible open={expanded} onOpenChange={setExpanded}>
       <SidebarMenuItem className={`relative ${itemClassName}`}>
         <SidebarMenuButton
           aria-current={active ? "location" : undefined}
@@ -76,7 +76,9 @@ function CollapsibleOutlineHeading({
             type="button"
             aria-label={t(expanded ? "Collapse {0}" : "Expand {0}", [title])}
             className={outlineSectionToggleClass}>
-            <ChevronRight className={`${compactChevron ? "h-3 w-3" : "h-3.5 w-3.5"} shrink-0 transition-transform group-data-[state=open]/outline-collapsible:rotate-90`} />
+            <ChevronRight
+              className={`${compactChevron ? "h-3 w-3" : "h-3.5 w-3.5"} shrink-0 transition-transform motion-reduce:transition-none${expanded ? " rotate-90" : ""}`}
+            />
           </button>
         </CollapsibleTrigger>
         <CollapsibleContent>{children}</CollapsibleContent>

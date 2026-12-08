@@ -356,7 +356,7 @@ describe("renderMermaidBlocks", () => {
         cancelable: true,
       })
     )
-    expect(wrapper.dataset.mermaidScale).toBe("1.5")
+    expect(Number(wrapper.dataset.mermaidScale)).toBeCloseTo(1.255, 5)
 
     viewport.dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })

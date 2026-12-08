@@ -29,3 +29,11 @@ The Vega-Lite engine is also bundled with esbuild, from `lib/vega-engine.ts`, bu
 it stays out of the content script and loads only for a document with a chart. No
 package alias points to it. See
 [Vega-Lite charts](../changes/2026-10-30-vega-lite-charts/spec.md).
+
+## Amendment (2026-12-08)
+
+Pele still renders the SVG for all Mermaid diagrams. For flowcharts with
+directional subgraphs and cross-group links, or flat flowcharts with cycles,
+the extension may use ELK to reposition the existing shapes and route edges.
+ELK is bundled separately and loaded locally on demand alongside Vega-Lite.
+Unsupported layouts and ELK failures use the original Pele layout.

@@ -2254,6 +2254,25 @@ button.readability-score-filter {
   height: auto;
 }
 
+:is([data-markside-preview], .web-preview-scroll, [data-markrwp-draft-preview]) {
+  container: markrwp-preview / size;
+}
+
+.mermaid-block[data-mermaid-fit]:not(.is-expanded) .mermaid-diagram {
+  --mermaid-height-limit: min(60dvh, 500px);
+  width: min(100%, var(--mermaid-natural-width), calc(var(--mermaid-height-limit) * var(--mermaid-ratio)));
+}
+
+@container markrwp-preview (min-height: 0px) {
+  .mermaid-block[data-mermaid-fit]:not(.is-expanded) .mermaid-diagram {
+    --mermaid-height-limit: min(60cqh, 500px);
+  }
+}
+
+.mermaid-block[data-mermaid-fit]:not(.is-expanded) .mermaid-diagram > svg {
+  width: 100%;
+}
+
 .image-viewer:not(.is-expanded) {
   display: inline-block;
   max-width: 100%;
@@ -2939,6 +2958,10 @@ button[data-tooltip]:disabled {
   .mermaid-diagram svg {
     display: block;
     width: 100% !important;
+  }
+
+  .mermaid-block[data-mermaid-fit]:not(.is-expanded) .mermaid-diagram {
+    width: 100%;
   }
 
   .mermaid-diagram svg[data-markrwp-flowchart-layout] {

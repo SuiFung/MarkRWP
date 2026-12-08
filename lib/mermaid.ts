@@ -1,4 +1,4 @@
-import { PeleError, render } from "pele"
+import { detectType, PeleError, render } from "pele"
 
 import { applyFlowchartLayout } from "./flowchart-layout"
 import { getInterfaceLanguage, t } from "./i18n"
@@ -112,6 +112,7 @@ async function renderSvg(code: string, container: HTMLElement): Promise<string> 
   const fontFamily = getComputedStyle(container).fontFamily || undefined
   const original = render(code, {
     fontFamily,
+    fontSize: detectType(code) === "flowchart" ? 14 : undefined,
     idPrefix: `mermaid-${++idCounter}-`,
     config: { flowchart: { rankSpacing: 28 } },
   }).svg
@@ -172,7 +173,7 @@ function fitViewportToDefaultScale(wrapper: HTMLElement): void {
   if (!viewport || !diagram) return
 
   const expanded = wrapper.classList.contains("is-expanded")
-  if (wrapper.classList.contains("image-viewer") && !expanded) {
+  if (!expanded && (wrapper.hasAttribute("data-mermaid-fit") || wrapper.classList.contains("image-viewer"))) {
     wrapper.dataset.mermaidDefaultScale = "1"
     return
   }
@@ -563,6 +564,19 @@ function setViewerMedia(
 
   if (typeof media === "string") diagram.innerHTML = media
   else diagram.replaceChildren(media)
+  if (!image && !wrapper.dataset.mermaidLanguage) {
+    const svg = diagram.querySelector("svg")
+    const viewBox = svg?.viewBox?.baseVal
+    const width = Number(svg?.getAttribute("width")) || viewBox?.width || 0
+    const height = Number(svg?.getAttribute("height")) || viewBox?.height || 0
+    const canFit = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0
+    wrapper.toggleAttribute("data-mermaid-fit", canFit)
+    if (canFit) {
+      diagram.style.setProperty("--mermaid-natural-width", `${width}px`)
+      diagram.style.setProperty("--mermaid-ratio", String(width / height))
+      if (!wrapper.classList.contains("is-expanded")) viewport.style.height = ""
+    }
+  }
   const disconnect = installInteractions(wrapper, viewport)
   fitViewportToDefaultScale(wrapper)
   if (preserveView) updateView(wrapper, readView(wrapper))

@@ -422,6 +422,7 @@ function DraftEditor({
           )}
           {mode !== "source" && (
             <div
+              data-markrwp-draft-preview
               ref={previewScrollRef}
               style={mode === "split" ? { width: `${split.previewPercent}%`, minWidth: `${MIN_SPLIT_PANE_WIDTH}px` } : undefined}
               className={`h-full min-w-0 overflow-auto ${mode === "split" ? "overscroll-y-contain" : "w-full"}`}>

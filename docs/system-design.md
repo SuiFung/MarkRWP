@@ -227,14 +227,16 @@ on disk or the Review is complete. Failures appear in place for retry. Narrow
 windows can wrap the row.
 
 Mermaid diagrams are rendered by Pele, which lays out labels in the document font
-and draws them as SVG text. For supported flowcharts with cross-group links or
-cycles, the extension uses ELK to arrange Pele's nodes and route their edges.
+and draws them as SVG text. For supported flowcharts with cross-group links,
+cycles, branches or merges, the extension uses ELK to arrange Pele's nodes and
+route their edges. Connections on the same side of a rectangular node are
+spaced evenly, including the margins at both ends of the side.
 The SVG keeps Pele's shapes, text and colors. Zoom, pan and reset controls live
 in a toolbar above an isolated viewport. Diagram colors come from CSS variables
 mapped to Markside's palette, so theme changes need no re-render. A typeface
 change replaces only the SVG inside the viewport so its current view remains
-stable. Inline diagrams start at their natural size or smaller; wide diagrams
-shrink to fit the column. Pele ignores Mermaid's animated edges, so Markside
+stable. CSS sizes inline Mermaid diagrams to their natural size or smaller so
+they fit the column and stay within 60% of the preview height, up to 500 CSS px. Pele ignores Mermaid's animated edges, so Markside
 reads `id@{ animate … }` lines from the source and animates the matching edges
 itself, except under reduced motion. A diagram Pele cannot render shows an
 error block with Pele's message and, for syntax errors, its line and column. Expanded view temporarily moves the diagram to a

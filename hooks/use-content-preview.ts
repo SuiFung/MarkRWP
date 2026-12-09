@@ -5,7 +5,7 @@ import { applyHeadingNumbers } from "~lib/heading-numbering"
 import { parkHtmlEmbedFrames,renderHtmlEmbeds } from "~lib/html-embed"
 import { headingIdFromHash,resolveActiveOutlineHeading,type Heading } from "~lib/headings"
 import type { InterfaceLanguage } from "~lib/i18n"
-import { addDefaultDetailsSummaries,getDetailsOpenStates,md,mountQuestionCard,restoreDetailsOpenStates,sanitizeRenderedMarkdown,type QuestionCard } from "~lib/markdown"
+import { addDefaultDetailsSummaries,getDetailsOpenStates,md,mountQuestionCard,restoreDetailsOpenStates,sanitizeRenderedMarkdown,wrapDocumentTables,type QuestionCard } from "~lib/markdown"
 import {
   resolveModeTransition,
   setMarkdownMode,
@@ -153,6 +153,7 @@ export function useContentPreview({
       content.slice(0, bodyStart).split("\n").length - 1
     if (!changesVisible) parkHtmlEmbedFrames(contentRef.current)
     contentRef.current.innerHTML = sanitizeRenderedMarkdown(fmHTML + md.render(body, { sourceLineOffset }))
+    wrapDocumentTables(contentRef.current)
     addDefaultDetailsSummaries(contentRef.current)
     if (detailsOpenStates) restoreDetailsOpenStates(contentRef.current, detailsOpenStates)
     if (contentRef.current.querySelector(".katex")) injectKatexStyles()
@@ -189,6 +190,7 @@ export function useContentPreview({
       const beforeRoot = document.createElement("div")
       const previous = parseFrontmatter(reloadComparison!.before)
       beforeRoot.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML(previous.data) + md.render(previous.body))
+      wrapDocumentTables(beforeRoot)
       addDefaultDetailsSummaries(beforeRoot)
       if (beforeRoot.querySelector(".katex")) injectKatexStyles()
       showReloadChanges(renderedContent, beforeRoot)

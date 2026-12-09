@@ -466,18 +466,18 @@ li[data-reload-removed]::marker {
 .prose :is(th, td):last-child { padding-right: 0; }
 .prose tbody tr:last-child td { border-bottom: 0; }
 
-/* Three-column document tables share the available reading width, while wider
-   tables keep their existing horizontal scrolling behavior. */
 @media screen {
-  :is(.prose > table, .prose li > table):has(> thead > tr > th:nth-child(3):last-child) {
-    display: table;
-    width: 100%;
-    table-layout: auto;
+  .prose :where(.markdown-table-scroll) {
+    margin-block: 1.75rem;
+    overflow-x: auto;
   }
-  :is(.prose > table, .prose li > table):has(> thead > tr > th:nth-child(3):last-child) :is(th, td) {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    word-break: normal;
+  .prose .markdown-table-scroll > table {
+    display: table;
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+    margin-block: 0;
+    overflow: visible;
   }
 }
 .prose .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }

@@ -114,9 +114,9 @@ async function renderSvg(code: string, container: HTMLElement): Promise<string> 
     fontFamily,
     fontSize: detectType(code) === "flowchart" ? 14 : undefined,
     idPrefix: `mermaid-${++idCounter}-`,
-    config: { flowchart: { rankSpacing: 28 } },
+    config: { flowchart: { rankSpacing: 28, curve: "step" } },
   }).svg
-  const svg = await applyFlowchartLayout(code, original).catch(() => original)
+  const svg = await applyFlowchartLayout(code, original, fontFamily).catch(() => original)
   const animations = readEdgeAnimations(code)
   if (animations.size === 0) return svg
   return svg.replace(/<g class="pele-edge( [^"]*)?" data-id="([^"]+)"/g, (tag, classes = "", id: string) => {

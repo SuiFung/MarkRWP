@@ -685,6 +685,17 @@ export function sanitizeRenderedMarkdown(html: string): string {
   })
 }
 
+export function wrapDocumentTables(root: ParentNode) {
+  for (const table of root.querySelectorAll("table")) {
+    // Frontmatter and Question Card comparisons have their own table layouts.
+    if (table.closest(".not-prose, .markdown-alert-question, .markdown-table-scroll")) continue
+    const scroller = table.ownerDocument.createElement("div")
+    scroller.className = "markdown-table-scroll"
+    table.replaceWith(scroller)
+    scroller.append(table)
+  }
+}
+
 // Runs after source_lines so an HTML Embed inherits its paragraph's source line.
 md.core.ruler.push("media_paragraphs", (state) => {
   const tokens = state.tokens

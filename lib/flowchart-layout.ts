@@ -104,19 +104,18 @@ function routedPath(points: ElkPoint[]): string {
 function joinDistributedPorts(points: ElkPoint[], start: ElkPoint | undefined, end: ElkPoint | undefined): string {
   if (!start && !end) return routedPath(points)
   const last = points.length - 1
-  const oldStart = points[0], oldEnd = points[last]
-  const startInset = start && toward(oldStart, points[1], Math.min(18, Math.hypot(points[1].x - oldStart.x, points[1].y - oldStart.y) / 3))
-  const endInset = end && toward(oldEnd, points[last - 1], Math.min(18, Math.hypot(points[last - 1].x - oldEnd.x, points[last - 1].y - oldEnd.y) / 3))
-  const handle = (port: ElkPoint, old: ElkPoint, inset: ElkPoint) => ({ x: port.x + (inset.x - old.x) / 2, y: port.y + (inset.y - old.y) / 2 })
-  const before = start && startInset
-    ? `M${xy(start)}C${xy(handle(start, oldStart, startInset))} ${xy(handle(oldStart, oldStart, startInset))} ${xy(startInset)}`
-    : `M${xy(oldStart)}`
-  const after = end && endInset
-    ? `C${xy(handle(oldEnd, oldEnd, endInset))} ${xy(handle(end, oldEnd, endInset))} ${xy(end)}`
-    : ""
-  if (startInset) points[0] = startInset
-  if (endInset) points[last] = endInset
-  return before + routedPath(points).slice(`M${xy(points[0])}`.length) + after
+  const approach = (port: ElkPoint, original: ElkPoint, next: ElkPoint) => {
+    // Keep a perpendicular exit from the node and join the existing track at a right angle.
+    const along = port.x === original.x ? "x" : "y"
+    const inset = {
+      ...original,
+      [along]: original[along] + Math.sign(next[along] - original[along]) * Math.min(18, Math.abs(next[along] - original[along]) / 3),
+    }
+    return [port, { ...port, [along]: inset[along] }, inset]
+  }
+  const first = start ? approach(start, points[0], points[1]) : [points[0]]
+  const final = end ? approach(end, points[last], points[last - 1]).reverse() : [points[last]]
+  return routedPath([...first, ...points.slice(1, last), ...final])
 }
 
 function straightenShortDeparture(points: ElkPoint[], source: ElkNode | undefined, ports: ElkPoint[]): ElkPoint[] {
@@ -143,9 +142,79 @@ function straightenShortDeparture(points: ElkPoint[], source: ElkNode | undefine
   return [{ ...start, [across]: shift[across] }, ...points.slice(3)]
 }
 
-// Keep Pele's SVG elements and styling while recomputing positions and paths
-// for cross-group flowcharts and cycles.
-export async function applyFlowchartLayout(code: string, markup: string): Promise<string> {
+const labelWords = new Intl.Segmenter(undefined, { granularity: "word" })
+const labelGraphemes = new Intl.Segmenter()
+
+function fitEdgeLabel(label: Element, rect: Element, box: NonNullable<ReturnType<typeof bounds>>, widthLimit: number,
+  measurer: CanvasRenderingContext2D, fontFamily: string): NonNullable<ReturnType<typeof bounds>> {
+  if (box.width <= widthLimit) return box
+  const text = label.querySelector(":scope > text")
+  const fontSize = Number(label.parentElement?.getAttribute("font-size"))
+  if (!text || !fontSize || text.hasAttribute("style")) return box
+  const spans = [...text.children]
+  // Preserve rich text, whose styling and measurements belong to Pele.
+  if (spans.some((span) => span.localName !== "tspan" || span.children.length ||
+    span.getAttributeNames().some((name) => name !== "x" && name !== "y"))) return box
+  const originalLines = (spans.length ? spans : [text]).map((line) => line.textContent ?? "")
+  measurer.font = `${fontSize}px ${fontFamily}`
+  const measure = (line: string) => measurer.measureText(line).width
+  const padding = 12
+  const limit = widthLimit - padding
+  const lines = originalLines.flatMap((original) => {
+    const words: string[] = []
+    for (const { segment } of labelWords.segment(original)) {
+      const last = words.length - 1
+      if (last >= 0 && (/^[\p{Pe}\p{Pf}、。，：；？！,.!:;?]/u.test(segment) || /[\p{Ps}\p{Pi}]$/u.test(words[last]))) {
+        words[last] += segment
+      } else {
+        words.push(segment)
+      }
+    }
+    const parts = words.flatMap((word) => measure(word) <= limit
+      ? [word] : Array.from(labelGraphemes.segment(word), ({ segment }) => segment))
+    const wrap = (maxWidth: number) => {
+      const wrapped: string[] = []
+      let line = ""
+      for (const part of parts) {
+        const next = line + part
+        if (line && measure(next.trimEnd()) > maxWidth) {
+          wrapped.push(line.trimEnd())
+          line = part.trimStart()
+        } else {
+          line = next.trimStart()
+        }
+      }
+      return [...wrapped, line.trimEnd()]
+    }
+    const wrapped = wrap(limit)
+    if (wrapped.length === 1) return wrapped
+    const balancedWidth = Math.max(...parts.map(measure), measure(original) / wrapped.length + fontSize / 2)
+    if (balancedWidth >= limit) return wrapped
+    const balanced = wrap(balancedWidth)
+    return balanced.length === wrapped.length ? balanced : wrapped
+  })
+  if (lines.length === originalLines.length) return box
+
+  const center = box.x + box.width / 2
+  const width = coord(Math.max(...lines.map(measure)) + padding)
+  const lineHeight = Math.ceil(fontSize * 1.3)
+  const height = 4 + fontSize + (lines.length - 1) * lineHeight
+  const x = center - width / 2
+  rect.setAttribute("x", String(coord(x)))
+  rect.setAttribute("width", String(width))
+  rect.setAttribute("height", String(height))
+  text.replaceChildren(...lines.map((line, index) => {
+    const span = text.ownerDocument.createElementNS(text.namespaceURI, "tspan")
+    span.setAttribute("x", String(coord(center)))
+    span.setAttribute("y", String(coord(box.y + 2 + fontSize * 0.85 + index * lineHeight)))
+    span.textContent = line
+    return span
+  }))
+  return { ...box, x, width, height }
+}
+
+// Keep Pele's SVG elements and styling while recomputing positions and paths.
+export async function applyFlowchartLayout(code: string, markup: string, fontFamily = "sans-serif"): Promise<string> {
   if (!markup.startsWith('<svg') || !markup.includes('class="pele pele-flowchart"')) return markup
   const model = parse(code)
   if (model.type !== "flowchart") return markup
@@ -155,7 +224,7 @@ export async function applyFlowchartLayout(code: string, markup: string): Promis
   if (grouped) {
     const parents = new Map(subgraphs.flatMap((group) => group.nodes.map((id) => [id, group.id] as const)))
     if (!subgraphs.some((group) => group.dir) || !edges.some((edge) => parents.get(edge.start) !== parents.get(edge.end))) return markup
-  } else if (!hasCycle(edges) && !hasBranchOrMerge(edges)) return markup
+  }
 
   // Keep Pele's result for shapes and edge directives that cannot be moved intact.
   if (edges.some((edge) => !edge.id || edge.start === edge.end ||
@@ -223,13 +292,29 @@ export async function applyFlowchartLayout(code: string, markup: string): Promis
     },
   }
   const ids = new Set([rootId, ...elements.keys()])
+  let measurer: CanvasRenderingContext2D | null = null
+  let relaidLabel = false
   for (const edge of edges) {
     const id = edge.id!
     if (ids.has(id) || !elements.has(edge.start) || !elements.has(edge.end) || !edgeElements.has(id)) return markup
     ids.add(id)
     const label = labelElements.get(id)
-    const box = bounds(label?.querySelector(":scope > rect"))
+    const rect = label?.querySelector(":scope > rect")
+    let box = bounds(rect)
     if (label && !box) return markup
+    const sourceWidth = elements.get(edge.start)?.width
+    const targetWidth = elements.get(edge.end)?.width
+    if (label && rect && box && sourceWidth && targetWidth) {
+      const limit = Math.max(72, Math.min(120, Math.min(sourceWidth, targetWidth) * 0.95))
+      if (box.width > limit && typeof CanvasRenderingContext2D !== "undefined") {
+        measurer ??= document.createElement("canvas").getContext("2d")
+        if (measurer) {
+          const fitted = fitEdgeLabel(label, rect, box, limit, measurer, fontFamily)
+          relaidLabel ||= fitted !== box
+          box = fitted
+        }
+      }
+    }
     graph.edges!.push({
       id,
       sources: [edge.start],
@@ -243,6 +328,7 @@ export async function applyFlowchartLayout(code: string, markup: string): Promis
     })
   }
 
+  if (!grouped && !relaidLabel && !hasCycle(edges) && !hasBranchOrMerge(edges)) return markup
   const { layoutFlowchart } = await loadEngine()
   let layout = await layoutFlowchart(graph)
   if (!grouped) {

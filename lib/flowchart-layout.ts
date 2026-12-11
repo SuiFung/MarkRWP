@@ -1,9 +1,13 @@
 import type { ElkNode, ElkPoint, ElkShape } from "elkjs/lib/elk.bundled.js"
 import { parse } from "pele"
 
-import { distributeFlowchartPorts, simplifyFlowchartRoutes, type FlowchartRoute } from "./flowchart-routing"
+import {
+  compressFlowchartPoints, distributeFlowchartPorts, reconnectFlowchartRoutes,
+  simplifyFlowchartRoutes, type FlowchartRoute, type RouteBox,
+} from "./flowchart-routing"
 
 type Engine = typeof import("./flowchart-layout-engine")
+type Flowchart = Extract<ReturnType<typeof parse>, { type: "flowchart" }>
 let enginePromise: Promise<Engine> | undefined
 
 function loadEngine(): Promise<Engine> {
@@ -213,13 +217,104 @@ function fitEdgeLabel(label: Element, rect: Element, box: NonNullable<ReturnType
   return { ...box, x, width, height }
 }
 
-// Keep Pele's SVG elements and styling while recomputing positions and paths.
+function svgCoordinates(value: string | null | undefined): number[] {
+  return value?.trim().split(/[,\s]+/).map(Number) ?? []
+}
+
+function peleRoutePoints(path: string): ElkPoint[] {
+  const commands = [...path.matchAll(/([MLQ])([^MLQ]+)/g)]
+  if (commands.map(([command]) => command).join("") !== path || commands[0]?.[1] !== "M") return []
+  const points: ElkPoint[] = []
+  for (const [, kind, value] of commands) {
+    const coordinates = svgCoordinates(value)
+    if (coordinates.length !== (kind === "Q" ? 4 : 2) || !coordinates.every(Number.isFinite)) return []
+    // A rounded right angle's control point is the original orthogonal corner.
+    points.push({ x: coordinates[0], y: coordinates[1] })
+  }
+  return points
+}
+
+function reconnectPeleLayout(model: Flowchart, markup: string): string {
+  const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement
+  const [x, y, width, height] = svgCoordinates(svg.getAttribute("viewBox"))
+  if (x !== 0 || y !== 0 || !(width > 0 && height > 0)) return markup
+  const rectangles = new Map<string, RouteBox>()
+  const obstacles = new Map<string, RouteBox>()
+  for (const [id, node] of byDiagramId(svg, ".pele-node[data-id]")) {
+    const [cx, cy] = svgCoordinates(node.getAttribute("transform")?.match(/^translate\(([^)]+)\)$/)?.[1])
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return markup
+    const rect = bounds(node.querySelector(":scope > rect"))
+    if (rect && node.classList.contains("pele-shape-rect")) {
+      const box = { ...rect, x: cx + rect.x, y: cy + rect.y }
+      rectangles.set(id, box)
+      obstacles.set(id, box)
+    } else if (node.classList.contains("pele-shape-diam")) {
+      const corners = svgCoordinates(node.querySelector(":scope > polygon")?.getAttribute("points"))
+      if (corners.length !== 8 || !corners.every(Number.isFinite)) return markup
+      const xs = corners.filter((_, i) => i % 2 === 0), ys = corners.filter((_, i) => i % 2 === 1)
+      obstacles.set(id, { x: cx + Math.min(...xs), y: cy + Math.min(...ys),
+        width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) })
+    } else return markup
+  }
+  const edgeElements = byDiagramId(svg, ".pele-edge[data-id]")
+  const labelElements = byDiagramId(svg, ".pele-edge-label[data-id]")
+  const paths = new Map<string, { line: Element; marker: Element | null }>()
+  const routes = new Map<string, FlowchartRoute>()
+  for (const { id, start, end, type, stroke, interpolate } of model.edges) {
+    if (stroke === "invisible") continue
+    if (!id || start === end || interpolate || (type !== "arrow_point" && type !== "arrow_open")) return markup
+    const edge = edgeElements.get(id)
+    const line = edge?.querySelector(":scope > path:first-child")
+    if (!line) return markup
+    const points = peleRoutePoints(line.getAttribute("d") ?? "")
+    if (points.length < 2) return markup
+    const marker = edge!.querySelector(":scope > path.pele-marker")
+    if (marker) {
+      const [mx, my] = svgCoordinates(marker.getAttribute("d")?.match(/^M([^A-Z]+)/)?.[1])
+      if (!Number.isFinite(mx) || !Number.isFinite(my) || marker.hasAttribute("transform")) return markup
+      points[points.length - 1] = { x: mx, y: my }
+    }
+    const route = compressFlowchartPoints(points)
+    if (route.length < 2 || route.some((point, i) => i > 0 && point.x !== route[i - 1].x && point.y !== route[i - 1].y)) return markup
+    paths.set(id, { line, marker })
+    routes.set(id, { source: start, target: end, points: route, label: bounds(labelElements.get(id)?.querySelector(":scope > rect")) ?? undefined })
+  }
+  const updated = reconnectFlowchartRoutes(routes, rectangles, obstacles, { x, y, width, height })
+  if (!updated) return markup
+  let changed = false
+  for (const [id, route] of updated) {
+    const original = routes.get(id)!
+    if (route === original) continue
+    changed = true
+    const { line, marker } = paths.get(id)!
+    const points = [...route.points]
+    if (marker) {
+      const tip = points.at(-1)!, oldTip = original.points.at(-1)!
+      marker.setAttribute("transform", `translate(${xy({ x: tip.x - oldTip.x, y: tip.y - oldTip.y })})`)
+      points[points.length - 1] = toward(tip, points.at(-2)!, 7)
+    }
+    line.setAttribute("d", routedPath(points))
+    if (route.label && original.label) {
+      labelElements.get(id)?.setAttribute("transform", `translate(${xy({
+        x: route.label.x - original.label.x, y: route.label.y - original.label.y,
+      })})`)
+    }
+  }
+  return changed ? new XMLSerializer().serializeToString(svg) : markup
+}
+
 export async function applyFlowchartLayout(code: string, markup: string, fontFamily = "sans-serif"): Promise<string> {
   if (!markup.startsWith('<svg') || !markup.includes('class="pele pele-flowchart"')) return markup
   const model = parse(code)
-  if (model.type !== "flowchart") return markup
+  if (model.type !== "flowchart" || model.nodes.size > 120 || model.edges.length > 240 || !model.edges.length) return markup
+  const layout = await applyElkLayout(model, markup, fontFamily).catch(() => markup)
+  return layout === markup ? reconnectPeleLayout(model, markup) : layout
+}
+
+// Keep Pele's SVG elements and styling while recomputing positions and paths.
+async function applyElkLayout(model: Flowchart, markup: string, fontFamily: string): Promise<string> {
   const { nodes, subgraphs, edges } = model
-  if (model.title || nodes.size > 120 || edges.length > 240 || !edges.length) return markup
+  if (model.title) return markup
   const grouped = subgraphs.length > 0
   if (grouped) {
     const parents = new Map(subgraphs.flatMap((group) => group.nodes.map((id) => [id, group.id] as const)))

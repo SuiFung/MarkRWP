@@ -13,7 +13,7 @@ import { applyHeadingNumbers, headingNumbers } from "~lib/heading-numbering"
 import { resolveActiveOutlineHeading, type Heading } from "~lib/headings"
 import { getPaneWidthPreferences, type PreviewWidth } from "~lib/markdown-mode"
 import { t } from "~lib/i18n"
-import { addDefaultDetailsSummaries, md, sanitizeRenderedMarkdown, wrapDocumentTables } from "~lib/markdown"
+import { addDefaultDetailsSummaries, md, sanitizeRenderedMarkdown } from "~lib/markdown"
 import { installImageViewers, renderMermaidBlocks } from "~lib/mermaid"
 import { copyRenderedContent } from "~lib/rendered-copy"
 import { highlightCodeBlocks } from "~lib/shiki"
@@ -53,7 +53,6 @@ export function WebPreview({ source, url, initialZenMode }: { source: string; ur
     if (!element || raw) return
     const { data, body } = parseFrontmatter(source)
     element.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML(data) + md.render(body))
-    wrapDocumentTables(element)
     addDefaultDetailsSummaries(element)
     element.querySelectorAll<HTMLImageElement>("img[src]").forEach(image => {
       const src = image.getAttribute("src")

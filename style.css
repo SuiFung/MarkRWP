@@ -467,17 +467,15 @@ li[data-reload-removed]::marker {
 .prose tbody tr:last-child td { border-bottom: 0; }
 
 @media screen {
-  .prose :where(.markdown-table-scroll) {
-    margin-block: 1.75rem;
-    overflow-x: auto;
-  }
-  .prose .markdown-table-scroll > table {
+  .prose table:not(:where(.not-prose, .not-prose *, .markdown-alert-question *)) {
     display: table;
-    width: max-content;
-    min-width: 100%;
     table-layout: auto;
-    margin-block: 0;
     overflow: visible;
+  }
+  .prose table:not(:where(.not-prose, .not-prose *, .markdown-alert-question *)) :is(th, td) {
+    min-width: 0;
+    padding-inline: min(1%, 0.5rem);
+    overflow-wrap: anywhere;
   }
 }
 .prose .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }

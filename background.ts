@@ -120,6 +120,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     })().catch(error => sendResponse({ error: error.message }))
     return true
   }
+  if (msg.type === "open-document-link") {
+    if (!_sender.tab || !_sender.url?.startsWith("file:///") || typeof msg.url !== "string" ||
+      !(msg.url.startsWith("file:///") || /^https?:\/\//.test(msg.url))) {
+      sendResponse({ ok: false })
+      return
+    }
+    void chrome.windows.create({ url: msg.url, type: "normal", incognito: _sender.tab.incognito })
+      .then((opened) => sendResponse({ ok: !!opened }), () => sendResponse({ ok: false }))
+    return true
+  }
   if ((msg.type === "fetch-file" || msg.type === "fetch-file-data") && !isLocalFileRelay(msg.url, _sender.url)) {
     sendResponse({ error: "Invalid local file request" })
     return

@@ -5,6 +5,7 @@ import {
   isMarkdownTextFileUrl,
 } from "~lib/file-types"
 import {
+  documentLinkWindowUrl,
   resolveFetchedFileContent,
   resolveWikilinkCandidates
 } from "~lib/url"
@@ -128,50 +129,62 @@ export function useContentFileLoading({
   return { performFileNavigation }
 }
 
-interface UseWikilinkNavigationOptions {
+interface UseDocumentLinkNavigationOptions {
   contentRef: React.RefObject<HTMLDivElement>
   fileUrl: string
-  requestFileNavigation: (target: FileNavigationTarget) => Promise<void>
   setError: React.Dispatch<React.SetStateAction<string | null>>
 }
 
-// Wikilinks name a sibling file without its extension, so each Markdown
-// extension is tried until one exists.
-export function useWikilinkNavigation({
+export function useDocumentLinkNavigation({
   contentRef,
   fileUrl,
-  requestFileNavigation,
   setError,
-}: UseWikilinkNavigationOptions) {
+}: UseDocumentLinkNavigationOptions) {
   useEffect(() => {
     const el = contentRef.current
     if (!el) return
 
+    const openWindow = async (url: string) => {
+      try {
+        const response = await chrome.runtime.sendMessage({ type: "open-document-link", url })
+        if (response?.ok) return
+      } catch {
+        // The extension may have been reloaded while this preview was open.
+      }
+      setError(t("Could not open the link in a new window."))
+    }
+
     const handler = async (e: MouseEvent) => {
       const target = e.target
-      if (!(target instanceof Element)) return
-      const link = target.closest<HTMLElement>("[data-wikilink]")
+      if (!(target instanceof Element) || !e.isTrusted || e.defaultPrevented || e.button !== 0) return
+      const link = target.closest<HTMLAnchorElement>("a")
       if (!link) return
+      const wikilink = link.dataset.wikilink
+      if (wikilink === undefined) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.hasAttribute("download") || link.target) return
+        const href = link.getAttribute("href")
+        const windowUrl = href && documentLinkWindowUrl(href, fileUrl)
+        if (!windowUrl) return
+        e.preventDefault()
+        await openWindow(windowUrl)
+        return
+      }
+
       e.preventDefault()
-      const name = link.getAttribute("data-wikilink")?.trim() ?? ""
+      const name = wikilink.trim()
       const candidates = resolveWikilinkCandidates(fileUrl, name)
       if (candidates.length === 0) return
+      // Wikilinks omit the file extension. Find the sibling before opening it.
       for (const targetUrl of candidates) {
-        const loaded = await new Promise<boolean>((resolve) => {
-          try {
-            chrome.runtime.sendMessage({ type: "fetch-file", url: targetUrl }, (res) => {
-              if (chrome.runtime.lastError || !res || res.text === undefined) { resolve(false); return }
-              void requestFileNavigation({ url: targetUrl, text: res.text })
-              resolve(true)
-            })
-          } catch { resolve(false) }
-        })
-        if (loaded) return
+        const response = await chrome.runtime.sendMessage({ type: "fetch-file", url: targetUrl }).catch(() => null)
+        if (typeof response?.text !== "string") continue
+        await openWindow(targetUrl)
+        return
       }
       setError(t("No file found for [[{0}]].", [name]))
     }
 
     el.addEventListener("click", handler)
     return () => el.removeEventListener("click", handler)
-  }, [fileUrl])
+  }, [contentRef, fileUrl, setError])
 }

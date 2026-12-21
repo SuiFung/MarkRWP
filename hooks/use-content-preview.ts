@@ -3,7 +3,7 @@ import React,{ useEffect } from "react"
 import { parseFrontmatter,renderFrontmatterHTML } from "~lib/frontmatter"
 import { applyHeadingNumbers } from "~lib/heading-numbering"
 import { parkHtmlEmbedFrames,renderHtmlEmbeds } from "~lib/html-embed"
-import { headingIdFromHash,resolveActiveOutlineHeading,type Heading } from "~lib/headings"
+import { headingIdFromHash,normalizeHeadingLinks,resolveActiveOutlineHeading,type Heading } from "~lib/headings"
 import type { InterfaceLanguage } from "~lib/i18n"
 import { addDefaultDetailsSummaries,getDetailsOpenStates,md,mountQuestionCard,restoreDetailsOpenStates,sanitizeRenderedMarkdown,type QuestionCard } from "~lib/markdown"
 import {
@@ -164,6 +164,7 @@ export function useContentPreview({
       const src = img.getAttribute("src")
       if (src) img.src = resolveImageSrc(src, fileUrl, imageReloadVersion)
     })
+    normalizeHeadingLinks(contentRef.current)
     contentRef.current.querySelectorAll<HTMLAnchorElement>("a[href]").forEach(anchor => {
       const href = anchor.getAttribute("href")
       if (href) anchor.href = resolveDocumentLinkHref(href, fileUrl)

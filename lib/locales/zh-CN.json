@@ -649,6 +649,7 @@
   "Naturalness": "自然性",
   "No dimensions need work": "没有尺寸需要工作",
   "No file found for [[{0}]].": "找不到 [[{0}]] 的文件。",
+  "Could not open the link in a new window.": "无法在新窗口打开链接。",
   "Not a local file": "不是本地文件",
   "Note": "备注",
   "Other agents": "其他代理",

@@ -1,3 +1,5 @@
+import { slug as githubSlug } from "github-slugger"
+
 import { md } from "./markdown"
 
 export interface Heading {
@@ -13,6 +15,21 @@ export function headingIdFromHash(hash: string) {
     return decodeURIComponent(id)
   } catch {
     return id
+  }
+}
+
+export function normalizeHeadingLinks(root: ParentNode) {
+  const links = root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')
+  if (!links.length) return
+  const headingIds = new Set(Array.from(root.querySelectorAll("h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]"), (heading) => heading.id))
+  if (!headingIds.size) return
+  const ids = new Set(Array.from(root.querySelectorAll("[id]"), (element) => element.id))
+  const names = new Set(Array.from(root.querySelectorAll<HTMLAnchorElement>("a[name]"), (anchor) => anchor.name))
+  for (const link of links) {
+    const id = headingIdFromHash(link.getAttribute("href")!)
+    if (!id || ids.has(id) || names.has(id)) continue
+    const canonical = githubSlug(id)
+    if (headingIds.has(canonical)) link.setAttribute("href", "#" + encodeURIComponent(canonical))
   }
 }
 

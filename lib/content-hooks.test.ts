@@ -659,7 +659,7 @@ describe("content app hook order", () => {
     "useContentReviewHighlights",
     "useContentPdfExport",
     "useContentReview",
-    "useWikilinkNavigation",
+    "useDocumentLinkNavigation",
   ])("calls %s after useContentPreview", (hook) => {
     expect(callIndex(hook)).toBeGreaterThan(callIndex("useContentPreview"))
   })

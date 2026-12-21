@@ -2,6 +2,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import {
+  documentLinkWindowUrl,
   deriveRootUrl,
   readInitialFileContent,
   resolveFetchedFileContent,
@@ -134,6 +135,21 @@ describe("resolveDocumentLinkHref", () => {
     expect(resolveDocumentLinkHref("CONTRIBUTING.md", renderedFileUrl)).toBe(
       "file:///Users/eric/Code/markside/CONTRIBUTING.md",
     )
+  })
+})
+
+describe("documentLinkWindowUrl", () => {
+  const file = "file:///tmp/plan.md"
+
+  it("opens other files and web links as full URLs", () => {
+    expect(documentLinkWindowUrl("./details.md#notes", file)).toBe("file:///tmp/details.md#notes")
+    expect(documentLinkWindowUrl("https://example.com/#notes", file)).toBe("https://example.com/#notes")
+  })
+
+  it("leaves current-document fragments and other protocols to the browser", () => {
+    expect(documentLinkWindowUrl("#计划", file)).toBeNull()
+    expect(documentLinkWindowUrl("plan.md#notes", file)).toBeNull()
+    expect(documentLinkWindowUrl("mailto:reader@example.com", file)).toBeNull()
   })
 })
 

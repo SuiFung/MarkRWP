@@ -649,6 +649,7 @@
   "Naturalness": "自然さ",
   "No dimensions need work": "寸法を加工する必要はありません",
   "No file found for [[{0}]].": "[[{0}]] のファイルが見つかりません。",
+  "Could not open the link in a new window.": "リンクを新しいウィンドウで開けませんでした。",
   "Not a local file": "ローカルファイルではありません",
   "Note": "注記",
   "Other agents": "その他のエージェント",

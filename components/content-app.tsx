@@ -20,7 +20,7 @@ import { useActiveReview } from "~hooks/use-active-review"
 import {
   useContentFileLoading,
   useMarkdownTextChoice,
-  useWikilinkNavigation,
+  useDocumentLinkNavigation,
   type FileNavigationTarget
 } from "~hooks/use-content-file-loading"
 import { useContentPdfExport } from "~hooks/use-content-pdf-export"
@@ -676,7 +676,7 @@ export function FileRenderer({
     })
   }, [fileUrl])
 
-  useWikilinkNavigation({ contentRef, fileUrl, requestFileNavigation, setError })
+  useDocumentLinkNavigation({ contentRef, fileUrl, setError })
 
   useEffect(() => {
     return () => {

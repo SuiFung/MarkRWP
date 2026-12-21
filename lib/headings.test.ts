@@ -1,10 +1,13 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest"
 import {
   extractHeadings,
   groupHeadings,
   headingIdFromHash,
+  normalizeHeadingLinks,
   resolveActiveOutlineHeading,
 } from "./headings"
+import { md } from "./markdown"
 
 describe("headingIdFromHash", () => {
   it("decodes percent-encoded heading ids", () => {
@@ -14,6 +17,29 @@ describe("headingIdFromHash", () => {
   it("keeps a malformed hash as written", () => {
     expect(headingIdFromHash("#100%-done")).toBe("100%-done")
   })
+})
+
+it("matches heading fragments written with their original punctuation and case", () => {
+  const root = document.createElement("div")
+  root.innerHTML = md.render([
+    "[范围](#一、一期范围与系统分工) [应付](#二、应付（AP）) [示例](<#付款示例｜拖车 1,200 美元>)",
+    "[原样目标](#三、应收) [其他文件](other.md#二、应付（AP）) [未知](#未知标题)",
+    "",
+    "## 一、一期范围与系统分工",
+    "## 二、应付（AP）",
+    "## 付款示例｜拖车 1,200 美元",
+    "## 三、应收",
+    "",
+    '<a id="三、应收"></a>',
+  ].join("\n"))
+
+  normalizeHeadingLinks(root)
+
+  const hrefs = Array.from(root.querySelectorAll("p a[href]"), (link) => decodeURIComponent(link.getAttribute("href")!))
+  expect(hrefs).toEqual([
+    "#一一期范围与系统分工", "#二应付ap", "#付款示例拖车-1200-美元",
+    "#三、应收", "other.md#二、应付（AP）", "#未知标题",
+  ])
 })
 
 describe("resolveActiveOutlineHeading", () => {

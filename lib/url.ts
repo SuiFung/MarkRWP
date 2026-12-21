@@ -66,6 +66,17 @@ export function resolveDocumentLinkHref(
   }
 }
 
+export function documentLinkWindowUrl(href: string, fileUrl: string): string | null {
+  try {
+    const destination = new URL(href, fileUrl)
+    if (!["http:", "https:", "file:"].includes(destination.protocol)) return null
+    if (destination.href.split("#", 1)[0] === new URL(fileUrl).href.split("#", 1)[0]) return null
+    return destination.href
+  } catch {
+    return null
+  }
+}
+
 /**
  * Given a picked directory name and the current file:// URL,
  * returns the file:// URL of that directory (with trailing slash).

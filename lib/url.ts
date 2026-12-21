@@ -66,7 +66,7 @@ export function resolveDocumentLinkHref(
   }
 }
 
-export function documentLinkWindowUrl(href: string, fileUrl: string): string | null {
+export function documentLinkTabUrl(href: string, fileUrl: string): string | null {
   try {
     const destination = new URL(href, fileUrl)
     if (!["http:", "https:", "file:"].includes(destination.protocol)) return null

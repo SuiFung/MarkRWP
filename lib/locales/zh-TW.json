@@ -430,7 +430,7 @@
   "No diagnostics": "沒有診斷資訊",
   "No dimensions need work": "沒有尺寸需要工作",
   "No file found for [[{0}]].": "找不到 [[{0}]] 的文件。",
-  "Could not open the link in a new window.": "無法在新視窗開啟連結。",
+  "Could not open the link in a new tab.": "無法在新分頁開啟連結。",
   "No files": "沒有文件",
   "No headings found": "沒有找到標題",
   "No images could be reduced.": "無法縮小任何圖像。",

@@ -121,13 +121,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true
   }
   if (msg.type === "open-document-link") {
-    if (!_sender.tab || !_sender.url?.startsWith("file:///") || typeof msg.url !== "string" ||
+    const sourceTab = _sender.tab
+    if (!sourceTab || !_sender.url?.startsWith("file:///") || typeof msg.url !== "string" ||
       !(msg.url.startsWith("file:///") || /^https?:\/\//.test(msg.url))) {
       sendResponse({ ok: false })
       return
     }
-    void chrome.windows.create({ url: msg.url, type: "normal", incognito: _sender.tab.incognito })
-      .then((opened) => sendResponse({ ok: !!opened }), () => sendResponse({ ok: false }))
+    void chrome.tabs.create({ url: msg.url, windowId: sourceTab.windowId, active: true })
+      .then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }))
     return true
   }
   if ((msg.type === "fetch-file" || msg.type === "fetch-file-data") && !isLocalFileRelay(msg.url, _sender.url)) {

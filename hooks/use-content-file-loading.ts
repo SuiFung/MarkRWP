@@ -5,7 +5,7 @@ import {
   isMarkdownTextFileUrl,
 } from "~lib/file-types"
 import {
-  documentLinkWindowUrl,
+  documentLinkTabUrl,
   resolveFetchedFileContent,
   resolveWikilinkCandidates
 } from "~lib/url"
@@ -144,14 +144,14 @@ export function useDocumentLinkNavigation({
     const el = contentRef.current
     if (!el) return
 
-    const openWindow = async (url: string) => {
+    const openTab = async (url: string) => {
       try {
         const response = await chrome.runtime.sendMessage({ type: "open-document-link", url })
         if (response?.ok) return
       } catch {
         // The extension may have been reloaded while this preview was open.
       }
-      setError(t("Could not open the link in a new window."))
+      setError(t("Could not open the link in a new tab."))
     }
 
     const handler = async (e: MouseEvent) => {
@@ -163,10 +163,10 @@ export function useDocumentLinkNavigation({
       if (wikilink === undefined) {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.hasAttribute("download") || link.target) return
         const href = link.getAttribute("href")
-        const windowUrl = href && documentLinkWindowUrl(href, fileUrl)
-        if (!windowUrl) return
+        const tabUrl = href && documentLinkTabUrl(href, fileUrl)
+        if (!tabUrl) return
         e.preventDefault()
-        await openWindow(windowUrl)
+        await openTab(tabUrl)
         return
       }
 
@@ -178,7 +178,7 @@ export function useDocumentLinkNavigation({
       for (const targetUrl of candidates) {
         const response = await chrome.runtime.sendMessage({ type: "fetch-file", url: targetUrl }).catch(() => null)
         if (typeof response?.text !== "string") continue
-        await openWindow(targetUrl)
+        await openTab(targetUrl)
         return
       }
       setError(t("No file found for [[{0}]].", [name]))

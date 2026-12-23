@@ -46,7 +46,7 @@ export function MarkdownRenderer({ content, split = false }: Props) {
     <div
       ref={ref}
       lang=""
-      className={`prose prose-neutral dark:prose-invert mx-auto max-w-3xl ${split ? "px-11 pt-8 pb-10" : "px-8 py-6"}`}
+      className={`prose prose-neutral dark:prose-invert mx-auto max-w-3xl ${split ? "px-11 pt-[var(--split-source-top,2rem)] pb-10" : "px-8 py-6"}`}
     />
   )
 }

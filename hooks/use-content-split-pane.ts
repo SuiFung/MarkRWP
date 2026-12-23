@@ -86,13 +86,18 @@ export function connectSplitScroll(
   observer.observe(preview, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "class", "data-source-line"] })
   preview.addEventListener("load", invalidateMarkers, true)
 
+  // Map blocks at the top of the shared visible area, below the editor toolbar.
+  const viewportTop = (pane: HTMLElement) => pane.getBoundingClientRect().top + pane.clientTop
   const measureAnchors = (): ScrollAnchor[] => {
+    const shift = viewportTop(source) - viewportTop(preview)
+    const sourceInset = Math.max(0, -shift)
+    const previewInset = Math.max(0, shift)
     const sourceHeight = source.scrollHeight
     const previewHeight = preview.scrollHeight
     if (!previewMarkers || measuredWidth !== preview.clientWidth || measuredHeight !== previewHeight) {
       measuredWidth = preview.clientWidth
       measuredHeight = previewHeight
-      const previewTop = preview.getBoundingClientRect().top + preview.clientTop - preview.scrollTop
+      const previewTop = viewportTop(preview) - preview.scrollTop
       previewMarkers = Array.from(preview.querySelectorAll<HTMLElement>("[data-source-line]")).flatMap(marker => {
         if (marker.closest("[data-reload-removed], .is-expanded") || marker.getClientRects().length === 0) return []
         return [{ line: Number(marker.dataset.sourceLine), offset: marker.getBoundingClientRect().top - previewTop }]
@@ -100,16 +105,18 @@ export function connectSplitScroll(
     }
     const sourceOffsets = getSourceLineOffsets(previewMarkers.map(marker => marker.line))
     const anchors: ScrollAnchor[] = [[0, 0]]
-    previewMarkers.forEach(({ offset: previewOffset }, index) => {
-      const sourceOffset = sourceOffsets[index]
-      if (sourceOffset === undefined) return
+    previewMarkers.forEach(({ offset }, index) => {
+      const lineTop = sourceOffsets[index]
+      if (lineTop === undefined) return
+      const sourceOffset = lineTop - sourceInset
+      const previewOffset = offset - previewInset
       // Nested blocks can share a line or a position. Keep the first anchor at each position.
       const previous = anchors[anchors.length - 1]
       if (sourceOffset <= previous[0] || previewOffset <= previous[1]) return
-      if (sourceOffset >= sourceHeight || previewOffset >= previewHeight) return
+      if (lineTop >= sourceHeight || offset >= previewHeight) return
       anchors.push([sourceOffset, previewOffset])
     })
-    if (anchors.length > 1) anchors.push([sourceHeight, previewHeight])
+    if (anchors.length > 1) anchors.push([sourceHeight - sourceInset, previewHeight - previewInset])
     return anchors
   }
 
@@ -178,12 +185,22 @@ export function useSplitScroll({ enabled, sourceVisible, editorRef, previewRef, 
     const preview = previewRef.current
     if (!enabled || !editor || !source || !preview) return
 
+    // At scrollTop zero neither pane can scroll backwards to align the first line.
+    const alignStart = () => {
+      const gap = source.getBoundingClientRect().top - preview.getBoundingClientRect().top
+      preview.style.setProperty("--split-source-top", `${gap + (editor.getSourceLineOffsets([1])[0] ?? 0)}px`)
+    }
+    alignStart()
+    const resize = new ResizeObserver(alignStart)
+    resize.observe(source)
     const connection = connectSplitScroll(source, preview, editor.getSourceLineOffsets, () => sourceMatchesPreview.current)
     connectionRef.current = connection
     // Wait for the first Preview render before reading either scroll range.
     const frame = requestAnimationFrame(wasSourceVisible ? connection.syncFromSource : connection.syncFromPreview)
     return () => {
       cancelAnimationFrame(frame)
+      resize.disconnect()
+      preview.style.removeProperty("--split-source-top")
       connection.disconnect()
       connectionRef.current = null
     }

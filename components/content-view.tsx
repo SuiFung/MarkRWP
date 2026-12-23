@@ -429,8 +429,8 @@ export function ContentView({
                   {reviewFinishBar}
                   <div className="flex min-h-full min-w-0 items-start">
                     <div
-                      className={`relative min-h-full min-w-0 flex-1 transition-[padding] duration-200 print:p-0 ${
-                        isSplitView ? "px-11 pt-8 pb-10" : "pl-20 pr-8 pt-10 pb-28"
+                      className={`relative min-h-full min-w-0 flex-1 transition-[padding-left,padding-right] duration-200 print:p-0 ${
+                        isSplitView ? "px-11 pt-[var(--split-source-top,2rem)] pb-10" : "pl-20 pr-8 pt-10 pb-28"
                       }`}>
                   {documentStats && (
                     <div className="pointer-events-none absolute inset-x-0 top-3 select-none pl-[inherit] pr-[inherit] print:hidden">

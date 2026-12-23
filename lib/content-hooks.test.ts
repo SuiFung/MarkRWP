@@ -291,6 +291,32 @@ describe("useContentSplitPane", () => {
     expect(source.scrollTop).toBe(800)
   })
 
+  it("aligns block tops in screen coordinates when the Split toolbar changes height", () => {
+    const source = document.createElement("div")
+    const preview = document.createElement("div")
+    let toolbar = 44
+    source.getBoundingClientRect = () => new DOMRect(0, 20 + toolbar, 400, 500)
+    preview.getBoundingClientRect = () => new DOMRect(400, 20, 400, 500 + toolbar)
+    for (const pane of [source, preview]) {
+      Object.defineProperties(pane, { scrollHeight: { value: 1800 }, clientHeight: { value: 500 } })
+    }
+    const marker = document.createElement("p")
+    marker.dataset.sourceLine = "12"
+    preview.append(marker)
+    marker.getBoundingClientRect = () => new DOMRect(400, 20 + 600 - preview.scrollTop, 400, 24)
+    marker.getClientRects = () => [marker.getBoundingClientRect()] as unknown as DOMRectList
+    const connection = connectSplitScroll(source, preview, () => [300], () => true)
+    source.scrollTop = 300
+    connection.syncFromSource()
+    expect(preview.scrollTop).toBe(556)
+    toolbar = 72
+    preview.scrollTop = 528
+    source.scrollTop = 0
+    connection.syncFromPreview()
+    expect(source.scrollTop).toBe(300)
+    connection.disconnect()
+  })
+
   it("aligns the same Markdown block in either direction despite unequal block heights", () => {
     const source = document.createElement("div")
     const preview = document.createElement("div")

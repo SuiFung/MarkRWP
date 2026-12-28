@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320" role="img" aria-labelledby="title">
+<title id="title">北岬观测点，六时至十八时的模拟潮位</title>
+<defs>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#25b8b1" stop-opacity=".45"/><stop offset="1" stop-color="#25b8b1" stop-opacity=".04"/>
+</linearGradient>
+</defs>
+<rect width="720" height="320" rx="20" fill="#102e40"/>
+<g font-family="system-ui,sans-serif" fill="#e8f7f5">
+<text x="36" y="42" font-size="15" font-weight="600" letter-spacing="3">NORTH CAPE   /   07</text>
+<text x="684" y="42" text-anchor="end" font-size="13" fill="#9bbac8">TIDE HEIGHT · m</text>
+<path d="M66 84H666 M66 144H666 M66 204H666 M66 264H666" fill="none" stroke="#345262" stroke-dasharray="4 4"/>
+<g font-size="13" fill="#b0cbd4" text-anchor="middle">
+<text x="36" y="89">3</text><text x="36" y="149">2</text><text x="36" y="209">1</text><text x="36" y="269">0</text>
+<text x="66" y="292">06:00</text><text x="216" y="292">09:00</text><text x="366" y="292">12:00</text><text x="516" y="292">15:00</text><text x="666" y="292">18:00</text>
+</g>
+<path d="M66 228C126 228 166 192 216 168S306 108 366 108 461 134 516 156 606 210 666 210V264H66Z" fill="url(#water)"/>
+<path d="M66 228C126 228 166 192 216 168S306 108 366 108 461 134 516 156 606 210 666 210" stroke="#66e1d4" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+<g fill="#66e1d4" stroke="#102e40" stroke-width="2"><circle cx="66" cy="228" r="5"/><circle cx="216" cy="168" r="5"/><circle cx="516" cy="156" r="5"/><circle cx="666" cy="210" r="5"/></g>
+<path d="M366 108V264" stroke="#f6c178" stroke-dasharray="4 5"/>
+<circle cx="366" cy="108" r="6" fill="#f6c178"/>
+<text x="366" y="87" font-size="17" font-weight="600" fill="#ffdb9b" text-anchor="middle">2.60 m</text>
+</g></svg>

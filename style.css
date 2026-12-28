@@ -447,7 +447,7 @@ li[data-reload-removed]::marker {
 }
 .dark .prose hr { background: rgb(255 255 255 / 15%); }
 .prose hr + :is(h1, h2, h3, h4, h5, h6) { margin-top: 0; }
-.prose table {
+.prose table:not(:where(.not-prose, .not-prose *)) {
   display: block;
   width: 100%;
   overflow-x: auto;
@@ -455,16 +455,16 @@ li[data-reload-removed]::marker {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-.prose :is(th, td) {
+.prose :is(th, td):not(:where(.not-prose, .not-prose *)) {
   min-width: 5rem;
   padding: 0.5rem;
   border-bottom: 1px solid hsl(var(--border));
   vertical-align: top;
 }
-.prose th { font-weight: 600; }
-.prose :is(th, td):first-child { padding-left: 0; }
-.prose :is(th, td):last-child { padding-right: 0; }
-.prose tbody tr:last-child td { border-bottom: 0; }
+.prose th:not(:where(.not-prose, .not-prose *)) { font-weight: 600; }
+.prose :is(th, td):not(:where(.not-prose, .not-prose *)):first-child { padding-left: 0; }
+.prose :is(th, td):not(:where(.not-prose, .not-prose *)):last-child { padding-right: 0; }
+.prose tbody:not(:where(.not-prose, .not-prose *)) tr:last-child td { border-bottom: 0; }
 
 @media screen {
   .prose table:not(:where(.not-prose, .not-prose *, .markdown-alert-question *)) {
@@ -477,8 +477,16 @@ li[data-reload-removed]::marker {
     padding-inline: min(1%, 0.5rem);
     overflow-wrap: anywhere;
   }
+  /* Keep short headers readable next to a long description without widening dense tables. */
+  .prose > table:not(.not-prose) > thead > tr:has(> th:last-child:nth-child(-n+4)) > th {
+    min-width: min(5.25em, 15cqi);
+  }
 }
 .prose .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+
+@container markrwp-preview (max-width: 38rem) {
+  .prose .katex-display { font-size: 0.95em; }
+}
 
 /* Header anchor (#) — hidden until the heading is hovered */
 .prose .header-anchor {
@@ -1096,11 +1104,13 @@ button.readability-score-filter {
   --markdown-alert-color: hsl(0 100% 70%);
 }
 
+.prose .markdown-alert-question-callout,
 .prose .markdown-alert-abstract,
 .prose .markdown-alert-question {
   --markdown-alert-color: hsl(173 80% 30%);
 }
 
+.dark .prose .markdown-alert-question-callout,
 .dark .prose .markdown-alert-abstract,
 .dark .prose .markdown-alert-question {
   --markdown-alert-color: hsl(172 66% 55%);
@@ -1834,7 +1844,7 @@ button.readability-score-filter {
 
 /* ── Frontmatter table ── */
 .fm-header {
-  padding: 0.4rem 0.875rem;
+  padding: 0.4rem var(--fm-inset);
   font-size: 0.75rem;
   font-weight: 500;
   color: hsl(var(--muted-foreground));
@@ -1845,6 +1855,7 @@ button.readability-score-filter {
 }
 
 .fm-table {
+  --fm-inset: clamp(0.75rem, 2.5%, 1rem);
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -1860,20 +1871,21 @@ button.readability-score-filter {
 }
 
 .fm-key {
-  padding: 0.6rem 1rem 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem var(--fm-inset);
   font-family: ui-monospace, monospace;
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.6;
   letter-spacing: 0.03em;
   color: hsl(var(--muted-foreground));
-  white-space: nowrap;
-  width: 1%;
+  overflow-wrap: anywhere;
+  width: 7.5rem;
   vertical-align: top;
 }
 
 .fm-val {
-  padding: 0.5rem 1rem;
+  padding: 0.5rem var(--fm-inset) 0.5rem 0.5rem;
+  vertical-align: top;
   color: hsl(var(--foreground));
   line-height: 1.6;
   word-break: break-word;
@@ -2100,7 +2112,12 @@ button.readability-score-filter {
 /* ── Task lists ── */
 .prose .task-list-item {
   list-style: none;
-  margin-left: -2rem;
+}
+
+/* Hang only the marker in the gutter so nested tasks keep their indent. */
+.prose .task-list-item > input[type="checkbox"]:first-child,
+.prose .task-list-item > p:first-child > input[type="checkbox"]:first-child {
+  margin: 0 0.75rem 0 -2rem;
 }
 
 .prose .task-list-item input[type="checkbox"] {
@@ -2108,7 +2125,6 @@ button.readability-score-filter {
   top: -1px;
   width: 1.25rem;
   height: 1.25rem;
-  margin: 0 0.625rem 0 0;
   appearance: none;
   border: 1px solid #cdcdcd;
   border-radius: 50%;

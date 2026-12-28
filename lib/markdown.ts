@@ -278,7 +278,7 @@ md.core.ruler.before("inline", "question_fences", (state) => {
     open.level = token.level
     open.map = token.map
     open.attrSet("class", "markdown-alert markdown-alert-question")
-    open.meta = { title: "Question", type: "question" }
+    open.meta = { title: "Question", type: "question", questionCard: true }
     const close = new state.Token("markdown_alert_close", "div", -1)
     close.block = true
     close.level = token.level
@@ -293,7 +293,7 @@ md.core.ruler.push("markdown_alerts", (state) => {
   const tokens = state.tokens
 
   for (let i = 0; i < tokens.length - 2; i++) {
-    if (tokens[i].type === "markdown_alert_open" && tokens[i].meta.type === "question") {
+    if (tokens[i].type === "markdown_alert_open" && tokens[i].meta.questionCard) {
       const close = tokens.findIndex((token, j) => j > i && token.type === "markdown_alert_close" && token.level === tokens[i].level)
       markQuestionAnswers(state, i, close)
       continue
@@ -322,9 +322,13 @@ md.core.ruler.push("markdown_alerts", (state) => {
     tokens[i].type = "markdown_alert_open"
     tokens[i].tag = fold ? "details" : "div"
     if (fold === "+") tokens[i].attrSet("open", "")
-    tokens[i].attrJoin("class", `markdown-alert markdown-alert-${type}`)
+    // Only the original bare [!QUESTION] marker doubles as a Review card.
+    const questionCard = marker === "QUESTION" && !fold && !customTitle?.trim()
+    const variant = type === "question" && !questionCard ? "question-callout" : type
+    tokens[i].attrJoin("class", `markdown-alert markdown-alert-${variant}`)
     tokens[i].meta = {
       title: alertTitles[type],
+      questionCard,
       customTitle: customTitle?.trim(),
       type
     }
@@ -344,7 +348,7 @@ md.core.ruler.push("markdown_alerts", (state) => {
       if (depth !== 0) continue
       tokens[j].type = "markdown_alert_close"
       tokens[j].tag = tokens[i].tag
-      if (type === "question") markQuestionAnswers(state, i, j)
+      if (questionCard) markQuestionAnswers(state, i, j)
       break
     }
   }
@@ -569,7 +573,7 @@ function splitOptionLists(state: StateCore, open: number, close: number) {
 }
 
 export function hasQuestionCard(markdown: string) {
-  return md.parse(markdown, {}).some((token) => token.type === "markdown_alert_open" && token.meta.type === "question")
+  return md.parse(markdown, {}).some((token) => token.type === "markdown_alert_open" && token.meta.questionCard)
 }
 
 export interface QuestionCard {

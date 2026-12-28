@@ -225,7 +225,7 @@ describe("markdown renderer", () => {
       const marker = name[0] + name.slice(1).toUpperCase()
       const root = document.createElement("div")
       root.innerHTML = sanitizeRenderedMarkdown(md.render(`> [!${marker}] 自定义标题\n> **内容**`))
-      const alert = root.querySelector(`.markdown-alert-${type}`)!
+      const alert = root.querySelector(`.markdown-alert-${type === "question" ? "question-callout" : type}`)!
       expect(alert.querySelector(".markdown-alert-title")?.textContent).toBe("自定义标题")
       expect(alert.querySelector("svg")?.getAttribute("data-alert-icon")).toBe(type)
       expect(alert.querySelector("strong")?.textContent).toBe("内容")
@@ -334,6 +334,17 @@ describe("markdown renderer", () => {
     expect(card.querySelector("code.language-mermaid")?.textContent).toContain("A --> B")
     expect(card.querySelectorAll("li.question-option")).toHaveLength(2)
   })
+
+  it.each(["[!question]", "[!FAQ]", "[!help]", "[!QUESTION]- 规则", "[!QUESTION] 标题", "[!question]+"])(
+    "keeps Obsidian %s callouts out of Review and preserves ordinary lists", marker => {
+      const source = `> ${marker}\n> - **A.** First\n> - **B.** Second`
+      const root = document.createElement("div")
+      root.innerHTML = sanitizeRenderedMarkdown(md.render(source))
+      expect(hasQuestionCard(source)).toBe(false)
+      expect(root.querySelector(".markdown-alert-question, .question-option")).toBeNull()
+      expect(root.querySelectorAll(".markdown-alert-question-callout li")).toHaveLength(2)
+    }
+  )
 
   it("keeps legacy question alerts working", () => {
     const legacy = question.split("\n").slice(1, -1).map((line) => "> " + line).join("\n")

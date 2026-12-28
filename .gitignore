@@ -25,3 +25,6 @@ skills/*-workspace/
 
 # Local agent Review handoffs
 *.review.json
+
+# Local rendering checks
+/sample/rendering/obsidian/

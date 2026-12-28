@@ -236,7 +236,7 @@ md.core.ruler.push("task_list", (state) => {
   }
 })
 
-const MARKDOWN_ALERT = /^\[!(NOTE|IMPORTANT|WARNING|TIP|CAUTION|QUESTION)\][ \t]*(?:\n|$)/i
+const MARKDOWN_ALERT = /^\[!(NOTE|IMPORTANT|WARNING|TIP|CAUTION|QUESTION)\](?:[ \t]+([^\n]*))?(?:\n|$)/i
 const QUESTION_OPTION = /^\*\*([A-Z])\.(?:\s|\*\*)/
 const QUESTION_RECOMMENDED = /^\*\*Recommended:\s*([A-Z])\b/i
 const MARKDOWN_ALERT_ICONS: Record<string, string> = {
@@ -308,7 +308,8 @@ md.core.ruler.push("markdown_alerts", (state) => {
     tokens[i].tag = "div"
     tokens[i].attrJoin("class", `markdown-alert markdown-alert-${type}`)
     tokens[i].meta = {
-      title: match[1][0] + match[1].slice(1).toLowerCase(),
+      title: match[1][0].toUpperCase() + match[1].slice(1).toLowerCase(),
+      customTitle: match[2]?.trim(),
       type
     }
 
@@ -627,7 +628,8 @@ md.renderer.rules.markdown_alert_open = (tokens, idx, _options, _env, self) => {
   const title = md.utils.escapeHtml(tokens[idx].meta.title)
   const type = tokens[idx].meta.type
   const icon = `<svg class="markdown-alert-icon" aria-hidden="true" data-alert-icon="${type}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MARKDOWN_ALERT_ICONS[type]}</svg>`
-  const label = getInterfaceLanguage() === "en" ? title :
+  const label = tokens[idx].meta.customTitle ? md.utils.escapeHtml(tokens[idx].meta.customTitle) :
+    getInterfaceLanguage() === "en" ? title :
     `<span class="markside-localized-label" role="img" lang="${getInterfaceLanguage()}" aria-label="${md.utils.escapeHtml(t(tokens[idx].meta.title))}" data-markside-label="${md.utils.escapeHtml(t(tokens[idx].meta.title))}"><span>${title}</span></span>`
   return `${self.renderToken(tokens, idx, _options)}<p class="markdown-alert-title">${icon}${label}</p>\n`
 }

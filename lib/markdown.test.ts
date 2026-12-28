@@ -152,6 +152,23 @@ describe("markdown renderer", () => {
     expect(html).not.toContain("[!NOTE]")
   })
 
+  it("keeps a custom warning title separate from the linked body", () => {
+    const root = document.createElement("div")
+    root.innerHTML = sanitizeRenderedMarkdown(md.render(
+      "> [!warning] 需要确认吗？\n> [规则](https://example.com/a) 和 [手册](https://example.com/b) 的说明不同。"
+    ))
+    const alert = root.querySelector(".markdown-alert-warning")!
+    expect(alert.querySelector(".markdown-alert-title")?.textContent).toBe("需要确认吗？")
+    expect(alert.querySelectorAll("p + p a")).toHaveLength(2)
+    expect(alert.textContent).not.toContain("[!warning]")
+  })
+
+  it("escapes custom titles and accepts title-only alerts", () => {
+    const html = md.render("> [!tip] <img src=x>")
+    expect(html).toContain("&lt;img src=x&gt;")
+    expect(html).not.toContain("<img")
+  })
+
   it("localizes generated labels without changing the Review text index", () => {
     const source = "> [!NOTE]\n> Repeated text.\n\n<details>\n\nRepeated text.\n\n</details>\n\n```question\n### Choose\n\n- **A. First.**\n- **B. Second.**\n\n**Recommended: B.** A reason.\n```"
     const render = (language: string) => {

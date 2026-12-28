@@ -1,3 +1,4 @@
+import { ReviewTextarea } from "~components/review-textarea"
 import { getInterfaceLanguage, t } from "~lib/i18n"
 import * as Dialog from "@radix-ui/react-dialog"
 import { AlertTriangle, Bot, Check, ChevronDown, Copy, FileText, FolderOpen, MessageSquareText, Plus, RefreshCw, Send, Trash2 } from "lucide-react"
@@ -478,7 +479,7 @@ export function ReviewPanel({
           </p>
         ) : (
           <div id={detailsId}>
-            <textarea
+            <ReviewTextarea
               ref={(element) => {
                 if (element) commentTextareaRefs.current.set(comment.id, element)
                 else commentTextareaRefs.current.delete(comment.id)
@@ -497,12 +498,12 @@ export function ReviewPanel({
                 comment.id,
                 getTextSelection(event.currentTarget),
               )}
-              onChange={(event) => {
+              onCommit={(field) => {
                 commentSelectionRefs.current.set(
                   comment.id,
-                  getTextSelection(event.currentTarget),
+                  getTextSelection(field),
                 )
-                updateComment(comment.id, event.currentTarget.value)
+                updateComment(comment.id, field.value)
               }}
               className="review-input mt-3 min-h-16 max-h-40 w-full resize-y rounded-md border px-3 py-2.5 text-sm leading-relaxed outline outline-2 outline-offset-1 outline-transparent [field-sizing:content] placeholder:text-muted-foreground focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             />
@@ -580,12 +581,12 @@ export function ReviewPanel({
         {editingNote ? (
           <>
             <span className="mb-2 block text-sm font-semibold tracking-tight">{t("Overall feedback")}</span>
-            <textarea
+            <ReviewTextarea
               autoFocus
               aria-label={t("Overall feedback")}
               value={review?.note ?? ""}
               onBlur={() => setEditingNote(false)}
-              onChange={(event) => onNoteChange(event.target.value)}
+              onCommit={(field) => onNoteChange(field.value)}
               placeholder={t("Feedback that applies to the whole document")}
               className="review-input min-h-28 w-full resize-y rounded-md border px-3 py-2.5 text-sm font-normal leading-relaxed outline outline-2 outline-offset-1 outline-transparent placeholder:text-muted-foreground focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             />

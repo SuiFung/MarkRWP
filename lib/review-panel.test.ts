@@ -853,6 +853,35 @@ describe("ReviewPanel", () => {
     expect(onCopyComment).toHaveBeenCalledTimes(2)
   })
 
+  it.each(["overall", "comment"])("keeps IME drafts local while editing %s feedback", target => {
+    const onNoteChange = vi.fn()
+    const onUpdateComment = vi.fn()
+    const props = { selectedId: comment.id, onNoteChange, onUpdateComment }
+    renderPanel(props)
+    if (target === "overall") act(() => noteButton("Add overall feedback")!.click())
+    const label = target === "overall" ? "Overall feedback" : "Review Comment"
+    const field = container.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${label}"]`)!
+    const input = (text: string) => act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, text)
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    act(() => { field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true })) })
+    input("ni")
+    renderPanel(props)
+    expect(field.value).toBe("ni")
+    const shortcut = vi.fn()
+    window.addEventListener("keydown", shortcut)
+    act(() => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })) })
+    window.removeEventListener("keydown", shortcut)
+    expect(shortcut).not.toHaveBeenCalled()
+    input("你")
+    expect(onUpdateComment).not.toHaveBeenCalled()
+    expect(onNoteChange).not.toHaveBeenCalled()
+    act(() => { field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "你" })) })
+    if (target === "overall") expect(onNoteChange).toHaveBeenCalledWith("你")
+    else expect(onUpdateComment).toHaveBeenCalledWith(comment.id, "你")
+  })
+
   it("offers overall feedback as a button until there is a note to show", () => {
     renderPanel({ review: { ...review, note: "" } })
 

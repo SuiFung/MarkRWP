@@ -1,3 +1,4 @@
+import { ReviewTextarea } from "~components/review-textarea"
 import { getInterfaceLanguage, t, tPresetChip } from "~lib/i18n"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import {
@@ -471,7 +472,7 @@ export function ContentView({
                           </Tooltip>
                         ))}
                       </div>
-                      <textarea
+                      <ReviewTextarea
                         ref={selectionComposerTextareaRef}
                         value={selectionComposerBody}
                         onSelect={(event) => {
@@ -480,12 +481,12 @@ export function ContentView({
                             end: event.currentTarget.selectionEnd,
                           }
                         }}
-                        onChange={(event) => {
+                        onCommit={(field) => {
                           selectionComposerSelectionRef.current = {
-                            start: event.currentTarget.selectionStart,
-                            end: event.currentTarget.selectionEnd,
+                            start: field.selectionStart,
+                            end: field.selectionEnd,
                           }
-                          setSelectionComposerBody(event.currentTarget.value)
+                          setSelectionComposerBody(field.value)
                         }}
                         onKeyDown={(event) => {
                           if (event.key === "Escape") {

@@ -233,6 +233,33 @@ describe("markdown renderer", () => {
     }
   })
 
+  it.each([
+    ["info", "-", false],
+    ["SuMmArY", "+", true],
+    ["FAQ", "-", false],
+  ] as const)("renders a foldable %s callout with its requested state", (name, fold, open) => {
+    const root = document.createElement("div")
+    root.innerHTML = sanitizeRenderedMarkdown(md.render(
+      `> [!${name}]${fold} 规则依据\n> [来源](https://example.com/a)\n> [说明](https://example.com/b)\n\n后文`
+    ))
+    addDefaultDetailsSummaries(root)
+    const details = root.querySelector<HTMLDetailsElement>("details.markdown-alert")!
+    expect(details.open).toBe(open)
+    const summary = details.querySelector("summary")!
+    expect(summary.textContent).toBe("规则依据")
+    expect(details.querySelectorAll("a")).toHaveLength(2)
+    expect(details.nextElementSibling?.textContent).toBe("后文")
+    summary.click()
+    expect(details.open).toBe(!open)
+  })
+
+  it("uses a default title for folded alerts and leaves ordinary alerts static", () => {
+    const root = document.createElement("div")
+    root.innerHTML = md.render("> [!info]-\n> Body\n\n> [!info] Regular\n> Body")
+    expect(root.querySelector("details > summary")?.textContent).toBe("Info")
+    expect(root.querySelector("div.markdown-alert-info > p")?.textContent).toBe("Regular")
+  })
+
   it("leaves unsupported alert markers as ordinary blockquotes", () => {
     const html = md.render("> [!UNKNOWN]\n> Is this an alert?")
 

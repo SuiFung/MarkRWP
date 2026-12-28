@@ -1784,6 +1784,33 @@ button.readability-score-filter {
   line-height: 1.25;
 }
 
+.prose details.markdown-alert {
+  padding: 0;
+}
+
+.prose details.markdown-alert > summary.markdown-alert-title {
+  color: var(--markdown-alert-color);
+  background: transparent;
+  border: 0;
+}
+
+.prose details.markdown-alert > summary.markdown-alert-title:hover {
+  background: color-mix(in srgb, var(--markdown-alert-color) 7%, transparent);
+}
+
+.prose details.markdown-alert > summary::before {
+  order: 1;
+  margin-left: auto;
+}
+
+.prose details.markdown-alert > p {
+  white-space: pre-line;
+}
+
+.prose details.markdown-alert > :not(summary):last-child {
+  margin-bottom: 0.8rem;
+}
+
 .prose .markdown-alert-icon {
   width: 1.125em;
   height: 1.125em;

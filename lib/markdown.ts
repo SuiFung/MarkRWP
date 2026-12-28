@@ -237,7 +237,7 @@ md.core.ruler.push("task_list", (state) => {
   }
 })
 
-const MARKDOWN_ALERT = /^\[!([a-z]+)\](?:[ \t]+([^\n]*))?(?:\n|$)/i
+const MARKDOWN_ALERT = /^\[!([a-z]+)\]([+-])?(?:[ \t]+([^\n]*))?(?:\n|$)/i
 const QUESTION_OPTION = /^\*\*([A-Z])\.(?:\s|\*\*)/
 const QUESTION_RECOMMENDED = /^\*\*Recommended:\s*([A-Z])\b/i
 const MARKDOWN_ALERT_ICONS: Record<AlertType, string> = {
@@ -313,14 +313,16 @@ md.core.ruler.push("markdown_alerts", (state) => {
     const match = MARKDOWN_ALERT.exec(inline.content)
     if (!match) continue
 
-    const type = resolveAlertType(match[1])
+    const [, marker, fold, customTitle] = match
+    const type = resolveAlertType(marker)
     if (!type) continue
     tokens[i].type = "markdown_alert_open"
-    tokens[i].tag = "div"
+    tokens[i].tag = fold ? "details" : "div"
+    if (fold === "+") tokens[i].attrSet("open", "")
     tokens[i].attrJoin("class", `markdown-alert markdown-alert-${type}`)
     tokens[i].meta = {
       title: alertTitles[type],
-      customTitle: match[2]?.trim(),
+      customTitle: customTitle?.trim(),
       type
     }
 
@@ -338,7 +340,7 @@ md.core.ruler.push("markdown_alerts", (state) => {
       depth--
       if (depth !== 0) continue
       tokens[j].type = "markdown_alert_close"
-      tokens[j].tag = "div"
+      tokens[j].tag = tokens[i].tag
       if (type === "question") markQuestionAnswers(state, i, j)
       break
     }
@@ -642,7 +644,8 @@ md.renderer.rules.markdown_alert_open = (tokens, idx, _options, _env, self) => {
   const label = tokens[idx].meta.customTitle ? md.utils.escapeHtml(tokens[idx].meta.customTitle) :
     getInterfaceLanguage() === "en" ? title :
     `<span class="markside-localized-label" role="img" lang="${getInterfaceLanguage()}" aria-label="${md.utils.escapeHtml(t(tokens[idx].meta.title))}" data-markside-label="${md.utils.escapeHtml(t(tokens[idx].meta.title))}"><span>${title}</span></span>`
-  return `${self.renderToken(tokens, idx, _options)}<p class="markdown-alert-title">${icon}${label}</p>\n`
+  const titleTag = tokens[idx].tag === "details" ? "summary" : "p"
+  return `${self.renderToken(tokens, idx, _options)}<${titleTag} class="markdown-alert-title">${icon}${label}</${titleTag}>\n`
 }
 
 md.renderer.rules.question_body_open = (tokens, idx, options, _env, self) => {

@@ -128,8 +128,13 @@ export function resolveFileBreadcrumbs(fileUrl: string) {
 
 const WIKILINK_EXTENSIONS = [".md", ".mdx", ".markdown"] as const
 
+export function wikilinkFileNames(name: string) {
+  if (/\.(?:md|mdx|markdown|pdf|avif|bmp|gif|jpe?g|png|svg|webp|ico)$/i.test(name)) return [name]
+  return WIKILINK_EXTENSIONS.map(ext => name + ext)
+}
+
 export function resolveWikilinkCandidates(fileUrl: string, name: string): string[] {
   if (!name || !fileUrl.startsWith("file:///")) return []
   const dir = fileUrl.slice(0, fileUrl.lastIndexOf("/") + 1)
-  return WIKILINK_EXTENSIONS.map((ext) => dir + name + ext)
+  return wikilinkFileNames(name).map(path => dir + path)
 }

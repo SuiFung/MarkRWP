@@ -13,6 +13,7 @@ import {
   getCodeBlockLanguageLabel,
   WRAP_ICON,
 } from "./code-block"
+import { installObsidianSyntax } from "./obsidian-syntax"
 import { alertTitles, resolveAlertType, type AlertType } from "./markdown-alerts"
 import { htmlEmbedQuote, isHtmlEmbedPath } from "./html-embed"
 import { getInterfaceLanguage, t } from "./i18n"
@@ -30,6 +31,8 @@ export const md = new MarkdownIt({
   })
 })
 
+installObsidianSyntax(md)
+
 // Heading ids follow GitHub, which slugs the text before typographer replacements
 // (`--` stays two hyphens), so capture it before those core rules run.
 const headingSlugText = new WeakMap<Token[], string>()
@@ -46,7 +49,7 @@ export function restoreDetailsOpenStates(root: ParentNode, states: boolean[]) {
 
 function collectHeadingText(tokens: Token[]) {
   return tokens
-    .filter((token) => ["text", "text_special", "code_inline"].includes(token.type))
+    .filter((token) => ["text", "text_special", "code_inline", "obsidian_tag"].includes(token.type))
     .map((token) => token.content)
     .join("")
 }

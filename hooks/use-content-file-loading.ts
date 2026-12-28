@@ -1,3 +1,4 @@
+import { navigateWiki } from "~lib/obsidian-preview"
 import { t } from "~lib/i18n"
 import React,{ useEffect,useState } from "react"
 import {
@@ -7,7 +8,6 @@ import {
 import {
   documentLinkTabUrl,
   resolveFetchedFileContent,
-  resolveWikilinkCandidates
 } from "~lib/url"
 
 export type FileNavigationTarget =
@@ -171,17 +171,13 @@ export function useDocumentLinkNavigation({
       }
 
       e.preventDefault()
-      const name = wikilink.trim()
-      const candidates = resolveWikilinkCandidates(fileUrl, name)
-      if (candidates.length === 0) return
-      // Wikilinks omit the file extension. Find the sibling before opening it.
-      for (const targetUrl of candidates) {
-        const response = await chrome.runtime.sendMessage({ type: "fetch-file", url: targetUrl }).catch(() => null)
-        if (typeof response?.text !== "string") continue
-        await openTab(targetUrl)
-        return
+      if (!await navigateWiki(el, link, fileUrl, openTab)) {
+        const message = document.createElement("span")
+        message.className = "obsidian-choices"
+        message.setAttribute("role", "status")
+        message.textContent = t("No file found for [[{0}]].", [wikilink])
+        link.after(message)
       }
-      setError(t("No file found for [[{0}]].", [name]))
     }
 
     el.addEventListener("click", handler)

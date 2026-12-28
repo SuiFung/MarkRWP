@@ -70,7 +70,9 @@ describe("renderFrontmatterHTML", () => {
   ])("renders YAML lists as list items: %s", (source) => {
     const { data } = parseFrontmatter(`---\n${source}\n---\n`)
     expect(data.tags).toEqual(["ideas", "backlog"])
-    expect(renderFrontmatterHTML(data)).toContain('<ul class="fm-list"><li>ideas</li><li>backlog</li></ul>')
+    const html = renderFrontmatterHTML(data)
+    expect(html).toContain('<ul class="fm-list">')
+    for (const tag of ["ideas", "backlog"]) expect(html).toContain(`data-tag="${tag}">#${tag}</button>`)
   })
 
   it("preserves quoted commas and escapes list items", () => {

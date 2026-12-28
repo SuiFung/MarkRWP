@@ -52,6 +52,7 @@ import { html } from "@codemirror/lang-html"
 import { python } from "@codemirror/lang-python"
 import { yamlLang, shellLang, sqlLang, defaultHighlighting, inlineCodeHighlighting, headingHighlighting, headingTheme, darkHeadingTheme, undo, redo, undoDepth, redoDepth } from "~lib/codemirror-bundle.mjs"
 import { alertTitles, type AlertType } from "~lib/markdown-alerts"
+import { noteClasses, parseFrontmatter } from "~lib/frontmatter"
 import { type MarkdownInsert } from "~lib/markdown-toolbar"
 import {
   applyMarkdownEdit,
@@ -303,6 +304,7 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
   const interfaceCompartmentRef = useRef(new Compartment())
   const interfaceLanguage = getInterfaceLanguage()
   const isMarkdown = treatAsMarkdown || isMdFileName(fileName)
+  const sourceClasses = isMarkdown ? noteClasses(parseFrontmatter(content).data.cssclasses).join(" ") : "pt-2"
   const [lineWrap, setLineWrap] = useState(() => isMarkdown)
   const [copied, setCopied] = useState(false)
   const [canUndo, setCanUndo] = useState(false)
@@ -776,7 +778,7 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
       <div
         ref={containerRef}
         aria-label={isMarkdown ? t("Markdown editor") : t("Code editor")}
-        className={`flex-1 min-h-0 text-sm [&_.cm-editor]:h-full [&_.cm-editor]:outline-none [&_.cm-editor]:!bg-transparent [&_.cm-scroller]:overflow-auto [&_.cm-scroller]:!bg-transparent ${isMarkdown ? "" : "pt-2"}`}
+        className={`flex-1 min-h-0 text-sm [&_.cm-editor]:h-full [&_.cm-editor]:outline-none [&_.cm-editor]:!bg-transparent [&_.cm-scroller]:overflow-auto [&_.cm-scroller]:!bg-transparent ${sourceClasses}`}
       />
     </div>
   )

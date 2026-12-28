@@ -1,6 +1,8 @@
 import katexCssText from "data-text:~lib/katex-bundle.css"
 import React,{ useEffect } from "react"
-import { parseFrontmatter,renderFrontmatterHTML } from "~lib/frontmatter"
+import { noteClasses, parseFrontmatter, renderFrontmatterHTML } from "~lib/frontmatter"
+import type { DirectoryEntry } from "~lib/directory-catalog"
+import { findTarget, installObsidianPreview, revealTarget } from "~lib/obsidian-preview"
 import { applyHeadingNumbers } from "~lib/heading-numbering"
 import { parkHtmlEmbedFrames,renderHtmlEmbeds } from "~lib/html-embed"
 import { headingIdFromHash,normalizeHeadingLinks,resolveActiveOutlineHeading,type Heading } from "~lib/headings"
@@ -32,6 +34,7 @@ function injectKatexStyles() {
 }
 
 interface UseContentPreviewOptions {
+  vaultDirectory: DirectoryEntry | null
   interfaceLanguage: InterfaceLanguage
   mode: MarkdownMode
   isMdFile: boolean
@@ -66,6 +69,7 @@ interface UseContentPreviewOptions {
 }
 
 export function useContentPreview({
+  vaultDirectory,
   interfaceLanguage,
   mode,
   isMdFile,
@@ -233,24 +237,34 @@ export function useContentPreview({
       .map(mountQuestionCard)
       .filter((card): card is QuestionCard => card !== null))
 
+    const disposeImages = installImageViewers(renderedContent)
+    const disposeNotes = installObsidianPreview(renderedContent, fileUrl, content, vaultDirectory, imageReloadVersion, noteClasses(data.cssclasses), body => {
+      if (body.querySelector(".katex")) injectKatexStyles()
+      void highlightCodeBlocks(body)
+      void renderMermaidBlocks(body)
+      return installImageViewers(body)
+    })
     if (isNewFile) {
       renderedFileUrlRef.current = fileUrl
-      contentRef.current.closest(".overflow-y-auto")?.scrollTo(0, 0)
+      renderedContent.closest(".overflow-y-auto")?.scrollTo(0, 0)
       const hash = headingIdFromHash(window.location.hash)
       if (hash) {
-        setTimeout(
-          () =>
-            document.getElementById(hash)?.scrollIntoView({ behavior: "auto" }),
-          50
-        )
+        setTimeout(() => {
+          if (renderedFileUrlRef.current !== fileUrl) return
+          const target = findTarget(renderedContent, hash)
+          if (target) revealTarget(target)
+        }, 50)
       }
     }
-    return installImageViewers(renderedContent)
-  }, [content, fileUrl, isMdFile, changesVisible, reloadComparison, imageReloadVersion, interfaceLanguage])
+    return () => {
+      disposeNotes()
+      disposeImages()
+    }
+  }, [content, fileUrl, isMdFile, changesVisible, reloadComparison, imageReloadVersion, interfaceLanguage, vaultDirectory])
 
   useEffect(() => {
     if (contentRef.current) applyHeadingNumbers(contentRef.current, numberHeadings)
-  }, [content, fileUrl, isMdFile, numberHeadings, changesVisible, reloadComparison, interfaceLanguage])
+  }, [content, fileUrl, isMdFile, numberHeadings, changesVisible, reloadComparison, interfaceLanguage, vaultDirectory])
 
   useEffect(() => {
     const scroller = previewScrollRef.current

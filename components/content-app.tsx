@@ -439,7 +439,11 @@ export function FileRenderer({
     scheduleAutoSave()
   }
 
+  const vaultDirectory = React.useMemo(() =>
+    status === "granted" && handle && rootUrl && fileUrl.startsWith(rootUrl) ? { handle, rootUrl } : null,
+    [status, handle, rootUrl, fileUrl])
   const { selectMode } = useContentPreview({
+    vaultDirectory,
     interfaceLanguage,
     mode,
     isMdFile,

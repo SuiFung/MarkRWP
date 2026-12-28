@@ -1032,7 +1032,7 @@ button.readability-score-filter {
   margin-bottom: 1rem;
 }
 
-/* ── GitHub-style Markdown alerts ── */
+/* ── Markdown alerts ── */
 .prose .markdown-alert {
   --markdown-alert-color: hsl(212 92% 45%);
   margin: 1.25em 0;
@@ -1048,6 +1048,7 @@ button.readability-score-filter {
   background: color-mix(in srgb, var(--markdown-alert-color) 8%, transparent);
 }
 
+.prose .markdown-alert-example,
 .prose .markdown-alert-important {
   --markdown-alert-color: hsl(262 83% 58%);
 }
@@ -1056,18 +1057,25 @@ button.readability-score-filter {
   --markdown-alert-color: hsl(38 92% 40%);
 }
 
+.prose .markdown-alert-success,
 .prose .markdown-alert-tip {
   --markdown-alert-color: hsl(142 71% 35%);
 }
 
+.prose .markdown-alert-failure,
+.prose .markdown-alert-danger,
+.prose .markdown-alert-bug,
 .prose .markdown-alert-caution {
   --markdown-alert-color: hsl(0 72% 51%);
 }
 
+.dark .prose .markdown-alert-info,
+.dark .prose .markdown-alert-todo,
 .dark .prose .markdown-alert-note {
   --markdown-alert-color: hsl(212 100% 67%);
 }
 
+.dark .prose .markdown-alert-example,
 .dark .prose .markdown-alert-important {
   --markdown-alert-color: hsl(262 100% 72%);
 }
@@ -1076,20 +1084,34 @@ button.readability-score-filter {
   --markdown-alert-color: hsl(43 96% 56%);
 }
 
+.dark .prose .markdown-alert-success,
 .dark .prose .markdown-alert-tip {
   --markdown-alert-color: hsl(142 69% 58%);
 }
 
+.dark .prose .markdown-alert-failure,
+.dark .prose .markdown-alert-danger,
+.dark .prose .markdown-alert-bug,
 .dark .prose .markdown-alert-caution {
   --markdown-alert-color: hsl(0 100% 70%);
 }
 
+.prose .markdown-alert-abstract,
 .prose .markdown-alert-question {
   --markdown-alert-color: hsl(173 80% 30%);
 }
 
+.dark .prose .markdown-alert-abstract,
 .dark .prose .markdown-alert-question {
   --markdown-alert-color: hsl(172 66% 55%);
+}
+
+.prose .markdown-alert-quote {
+  --markdown-alert-color: hsl(215 16% 40%);
+}
+
+.dark .prose .markdown-alert-quote {
+  --markdown-alert-color: hsl(215 16% 72%);
 }
 
 .prose .markdown-alert-question > div.question-card-actions {

@@ -84,7 +84,17 @@ describe("Markdown toolbar edits", () => {
     ["alert-important", "IMPORTANT"],
     ["alert-warning", "WARNING"],
     ["alert-caution", "CAUTION"],
-  ] as const)("inserts a GitHub %s block", (action, marker) => {
+    ["alert-question", "QUESTION"],
+    ["alert-abstract", "ABSTRACT"],
+    ["alert-info", "INFO"],
+    ["alert-todo", "TODO"],
+    ["alert-success", "SUCCESS"],
+    ["alert-failure", "FAILURE"],
+    ["alert-danger", "DANGER"],
+    ["alert-bug", "BUG"],
+    ["alert-example", "EXAMPLE"],
+    ["alert-quote", "QUOTE"],
+  ] as const)("inserts a %s block", (action, marker) => {
     const edit = createMarkdownEdit(action, "", "", "")
 
     expect(edit.insert).toBe(`> [!${marker}]\n> Alert text`)

@@ -1,3 +1,5 @@
+import type { AlertType } from "./markdown-alerts"
+
 export type MarkdownInsert =
   | "heading-1"
   | "heading-2"
@@ -15,11 +17,7 @@ export type MarkdownInsert =
   | "image"
   | "horizontal-rule"
   | "footnote"
-  | "alert-note"
-  | "alert-tip"
-  | "alert-important"
-  | "alert-warning"
-  | "alert-caution"
+  | `alert-${AlertType}`
 
 export interface MarkdownEdit {
   insert: string
@@ -137,13 +135,10 @@ export function createMarkdownEdit(
     }
     case "footnote":
       return wrap(selected, "Footnote text", "^[", "]")
-    case "alert-note":
-    case "alert-tip":
-    case "alert-important":
-    case "alert-warning":
-    case "alert-caution": {
+    default: {
+      const alert: `alert-${AlertType}` = action
       const text = selected || "Alert text"
-      const marker = `> [!${action.slice("alert-".length).toUpperCase()}]\n`
+      const marker = `> [!${alert.slice("alert-".length).toUpperCase()}]\n`
       const body = text
         .split("\n")
         .map((line) => `> ${line}`)

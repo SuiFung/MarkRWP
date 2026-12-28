@@ -1,34 +1,38 @@
-import { forwardRef, useRef, useState, type ComponentPropsWithoutRef } from "react"
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type ComponentPropsWithoutRef } from "react"
 
 type Props = Omit<ComponentPropsWithoutRef<"textarea">, "value" | "onChange"> & {
   value: string
   onCommit: (field: HTMLTextAreaElement) => void
 }
 
-// Keep the IME's marked text local. Saving a partial composition can feed
-// unfinished Pinyin back into the field when the review store refreshes.
 export const ReviewTextarea = forwardRef<HTMLTextAreaElement, Props>(function ReviewTextarea(
   { value, onCommit, onKeyDown, ...props }, ref,
 ) {
   const composing = useRef(false)
-  const [draft, setDraft] = useState<string | null>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  useImperativeHandle(ref, () => input.current!, [])
+
+  // Let the browser own the marked text and caret. Replaying the previous
+  // review value between compositionend and its update moves the caret to EOF.
+  useLayoutEffect(() => {
+    const field = input.current
+    if (field && !composing.current && field.value !== value) field.value = value
+  }, [value])
+
   return (
     <textarea
       {...props}
-      ref={ref}
-      value={draft ?? value}
-      onCompositionStart={event => {
+      ref={input}
+      defaultValue={value}
+      onCompositionStart={() => {
         composing.current = true
-        setDraft(event.currentTarget.value)
       }}
       onChange={event => {
         const field = event.currentTarget
-        if (composing.current) setDraft(field.value)
-        else if (field.value !== value) onCommit(field)
+        if (!composing.current && field.value !== value) onCommit(field)
       }}
       onCompositionEnd={event => {
         composing.current = false
-        setDraft(null)
         if (event.currentTarget.value !== value) onCommit(event.currentTarget)
       }}
       onKeyDown={event => {

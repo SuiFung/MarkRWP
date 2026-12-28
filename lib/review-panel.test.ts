@@ -882,6 +882,34 @@ describe("ReviewPanel", () => {
     else expect(onUpdateComment).toHaveBeenCalledWith(comment.id, "你")
   })
 
+  it("keeps the native caret after an IME commit until the review update arrives", () => {
+    const onUpdateComment = vi.fn()
+    const renderBody = (body: string) => renderPanel({
+      selectedId: comment.id, onUpdateComment, comments: [{ ...comment, body }],
+    })
+    renderBody("前后")
+    const field = container.querySelector<HTMLTextAreaElement>("article textarea")!
+    const input = (text: string, caret: number) => act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, text)
+      field.setSelectionRange(caret, caret)
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    act(() => {
+      field.focus()
+      field.setSelectionRange(1, 1)
+      field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+    })
+    input("前zhong后", 6)
+    input("前中后", 2)
+    act(() => { field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "中" })) })
+    expect(onUpdateComment).toHaveBeenCalledWith(comment.id, "前中后")
+    expect(field.value).toBe("前中后")
+    renderBody("前中后")
+    expect([field.selectionStart, field.selectionEnd]).toEqual([2, 2])
+    renderBody("外部更新")
+    expect(field.value).toBe("外部更新")
+  })
+
   it("offers overall feedback as a button until there is a note to show", () => {
     renderPanel({ review: { ...review, note: "" } })
 

@@ -215,11 +215,29 @@ describe("markdown renderer", () => {
     expect(html).toContain("<p data-source-line=\"4\">Second paragraph.</p>")
   })
 
+  it.each([
+    ["abstract", "summary", "tldr"], ["info"], ["todo"], ["tip", "hint"],
+    ["success", "check", "done"], ["question", "help", "faq"], ["warning", "attention"],
+    ["failure", "fail", "missing"], ["danger", "error"], ["bug"], ["example"], ["quote", "cite"],
+    ["important"], ["caution"], ["note"],
+  ])("renders %s and its aliases with mixed case and custom titles", (type, ...aliases) => {
+    for (const name of [type, ...aliases]) {
+      const marker = name[0] + name.slice(1).toUpperCase()
+      const root = document.createElement("div")
+      root.innerHTML = sanitizeRenderedMarkdown(md.render(`> [!${marker}] 自定义标题\n> **内容**`))
+      const alert = root.querySelector(`.markdown-alert-${type}`)!
+      expect(alert.querySelector(".markdown-alert-title")?.textContent).toBe("自定义标题")
+      expect(alert.querySelector("svg")?.getAttribute("data-alert-icon")).toBe(type)
+      expect(alert.querySelector("strong")?.textContent).toBe("内容")
+      expect(md.render(`> [!${marker}]\n> Body`)).toBe(md.render(`> [!${type}]\n> Body`))
+    }
+  })
+
   it("leaves unsupported alert markers as ordinary blockquotes", () => {
-    const html = md.render("> [!DANGER]\n> Is this an alert?")
+    const html = md.render("> [!UNKNOWN]\n> Is this an alert?")
 
     expect(html).toContain("<blockquote ")
-    expect(html).toContain("[!DANGER]")
+    expect(html).toContain("[!UNKNOWN]")
     expect(html).not.toContain("markdown-alert")
   })
 

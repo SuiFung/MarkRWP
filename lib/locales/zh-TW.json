@@ -921,5 +921,12 @@
   "Image zoom": "圖片縮放",
   "Reset image view": "重設圖片檢視",
   "Image display": "圖片顯示",
-  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "互動式圖片。使用方向鍵移動，使用加號和減號縮放。"
+  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "互動式圖片。使用方向鍵移動，使用加號和減號縮放。",
+  "Abstract": "摘要",
+  "Info": "資訊",
+  "Todo": "待辦",
+  "Success": "成功",
+  "Failure": "失敗",
+  "Danger": "危險",
+  "Bug": "錯誤"
 }

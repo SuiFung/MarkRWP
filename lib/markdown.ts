@@ -13,6 +13,7 @@ import {
   getCodeBlockLanguageLabel,
   WRAP_ICON,
 } from "./code-block"
+import { alertTitles, resolveAlertType, type AlertType } from "./markdown-alerts"
 import { htmlEmbedQuote, isHtmlEmbedPath } from "./html-embed"
 import { getInterfaceLanguage, t } from "./i18n"
 
@@ -236,10 +237,19 @@ md.core.ruler.push("task_list", (state) => {
   }
 })
 
-const MARKDOWN_ALERT = /^\[!(NOTE|IMPORTANT|WARNING|TIP|CAUTION|QUESTION)\](?:[ \t]+([^\n]*))?(?:\n|$)/i
+const MARKDOWN_ALERT = /^\[!([a-z]+)\](?:[ \t]+([^\n]*))?(?:\n|$)/i
 const QUESTION_OPTION = /^\*\*([A-Z])\.(?:\s|\*\*)/
 const QUESTION_RECOMMENDED = /^\*\*Recommended:\s*([A-Z])\b/i
-const MARKDOWN_ALERT_ICONS: Record<string, string> = {
+const MARKDOWN_ALERT_ICONS: Record<AlertType, string> = {
+  abstract: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M11 11h1v5h1M12 7h.01"/>',
+  todo: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  success: '<path d="m4 12 5 5L20 6"/>',
+  failure: '<path d="M6 6l12 12M6 18 18 6"/>',
+  danger: '<path d="M13 2 3 14h8l-1 8 11-13h-9z"/>',
+  bug: '<rect x="6" y="6" width="12" height="15" rx="6"/><path d="m8 3 2 3m6-3-2 3M6 13H2m20 0h-4M7 9 3 6m14 3 4-3M7 17l-4 3m14-3 4 3m-9-7v8"/>',
+  example: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  quote: '<path d="M3 5h7v8l-4 6H3l3-7H3zM14 5h7v8l-4 6h-3l3-7h-3z"/>',
   note: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   important: '<path d="M21 15a4 4 0 0 1-4 4H7l-4 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M12 7v4"/><path d="M12 15h.01"/>',
   warning: '<path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
@@ -303,12 +313,13 @@ md.core.ruler.push("markdown_alerts", (state) => {
     const match = MARKDOWN_ALERT.exec(inline.content)
     if (!match) continue
 
-    const type = match[1].toLowerCase()
+    const type = resolveAlertType(match[1])
+    if (!type) continue
     tokens[i].type = "markdown_alert_open"
     tokens[i].tag = "div"
     tokens[i].attrJoin("class", `markdown-alert markdown-alert-${type}`)
     tokens[i].meta = {
-      title: match[1][0].toUpperCase() + match[1].slice(1).toLowerCase(),
+      title: alertTitles[type],
       customTitle: match[2]?.trim(),
       type
     }
@@ -626,7 +637,7 @@ export function mountQuestionCard(card: HTMLElement): QuestionCard | null {
 
 md.renderer.rules.markdown_alert_open = (tokens, idx, _options, _env, self) => {
   const title = md.utils.escapeHtml(tokens[idx].meta.title)
-  const type = tokens[idx].meta.type
+  const type: AlertType = tokens[idx].meta.type
   const icon = `<svg class="markdown-alert-icon" aria-hidden="true" data-alert-icon="${type}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MARKDOWN_ALERT_ICONS[type]}</svg>`
   const label = tokens[idx].meta.customTitle ? md.utils.escapeHtml(tokens[idx].meta.customTitle) :
     getInterfaceLanguage() === "en" ? title :

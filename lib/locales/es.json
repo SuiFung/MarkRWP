@@ -921,5 +921,12 @@
   "Image zoom": "Zoom de la imagen",
   "Reset image view": "Restablecer vista de imagen",
   "Image display": "Visualización de imagen",
-  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "Imagen interactiva. Usa las flechas para desplazarla y las teclas más y menos para ajustar el zoom."
+  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "Imagen interactiva. Usa las flechas para desplazarla y las teclas más y menos para ajustar el zoom.",
+  "Abstract": "Resumen",
+  "Info": "Información",
+  "Todo": "Pendiente",
+  "Success": "Éxito",
+  "Failure": "Fallo",
+  "Danger": "Peligro",
+  "Bug": "Error"
 }

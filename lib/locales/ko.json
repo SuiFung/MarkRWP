@@ -921,5 +921,12 @@
   "Image zoom": "이미지 확대/축소",
   "Reset image view": "이미지 보기 재설정",
   "Image display": "이미지 표시",
-  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "조작 가능한 이미지입니다. 방향키로 이동하고 더하기와 빼기 키로 확대 및 축소합니다."
+  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "조작 가능한 이미지입니다. 방향키로 이동하고 더하기와 빼기 키로 확대 및 축소합니다.",
+  "Abstract": "요약",
+  "Info": "정보",
+  "Todo": "할일",
+  "Success": "성공",
+  "Failure": "실패",
+  "Danger": "위험",
+  "Bug": "버그"
 }

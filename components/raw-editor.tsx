@@ -6,6 +6,13 @@ import {
   ArrowDown,
   ArrowUp,
   BadgeAlert,
+  Bug,
+  CircleCheck,
+  CircleHelp,
+  ClipboardList,
+  FileText,
+  X,
+  Zap,
   Bold,
   Check,
   ChevronDown,
@@ -44,6 +51,7 @@ import { css } from "@codemirror/lang-css"
 import { html } from "@codemirror/lang-html"
 import { python } from "@codemirror/lang-python"
 import { yamlLang, shellLang, sqlLang, defaultHighlighting, inlineCodeHighlighting, headingHighlighting, headingTheme, darkHeadingTheme, undo, redo, undoDepth, redoDepth } from "~lib/codemirror-bundle.mjs"
+import { alertTitles, type AlertType } from "~lib/markdown-alerts"
 import { type MarkdownInsert } from "~lib/markdown-toolbar"
 import {
   applyMarkdownEdit,
@@ -110,13 +118,14 @@ const editorMenuClass = "z-[99999] min-w-44 rounded-lg border bg-background p-1 
 const headingShiftItemClass = "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
 const toolbarSeparator = <span aria-hidden="true" className="mx-1.5 h-4 w-px shrink-0 bg-border" />
 
-const githubAlertActions = [
-  ["alert-note", "Note", Info],
-  ["alert-tip", "Tip", Lightbulb],
-  ["alert-important", "Important", BadgeAlert],
-  ["alert-warning", "Warning", TriangleAlert],
-  ["alert-caution", "Caution", OctagonAlert],
-] as const
+const alertIcons: Record<AlertType, typeof Info> = {
+  note: FileText, tip: Lightbulb, important: BadgeAlert, warning: TriangleAlert,
+  caution: OctagonAlert, question: CircleHelp, abstract: ClipboardList, info: Info,
+  todo: CircleCheck, success: Check, failure: X, danger: Zap, bug: Bug, example: List, quote: Quote,
+}
+const alertActions = (Object.keys(alertTitles) as AlertType[]).map(type =>
+  [`alert-${type}`, alertTitles[type], alertIcons[type]] as const
+)
 
 const codeMirrorPhrases = [
   "Control character", "close", "Folded lines", "Unfolded lines", "to", "folded code",
@@ -666,8 +675,8 @@ export const RawEditor = forwardRef<RawEditorHandle, Props>(function RawEditor(
               </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.Content align="start" sideOffset={4} className={editorMenuClass} onCloseAutoFocus={keepEditorFocus}>
-                {githubAlertActions.map(([action, label, Icon]) => (
+              <DropdownMenu.Content align="start" sideOffset={4} className={`${editorMenuClass} max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto`} onCloseAutoFocus={keepEditorFocus}>
+                {alertActions.map(([action, label, Icon]) => (
                   <DropdownMenu.Item key={action} className={editorMenuItemClass} onSelect={() => insertMarkdown(action)}>
                     <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
                     {t(label)}

@@ -921,5 +921,12 @@
   "Image zoom": "画像のズーム",
   "Reset image view": "画像表示をリセット",
   "Image display": "画像表示",
-  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "操作できる画像です。矢印キーで移動し、プラスキーとマイナスキーでズームします。"
+  "Interactive image. Use arrow keys to pan, or plus and minus to zoom.": "操作できる画像です。矢印キーで移動し、プラスキーとマイナスキーでズームします。",
+  "Abstract": "概要",
+  "Info": "情報",
+  "Todo": "タスク",
+  "Success": "成功",
+  "Failure": "失敗",
+  "Danger": "危険",
+  "Bug": "バグ"
 }

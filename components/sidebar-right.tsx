@@ -42,6 +42,7 @@ interface CollapsibleOutlineHeadingProps {
   title: string
   active: boolean
   onSelect: () => void
+  onBeforeCollapse: () => void
   rowClassName: string
   titleClassName: string
   itemClassName?: string
@@ -53,6 +54,7 @@ function CollapsibleOutlineHeading({
   title,
   active,
   onSelect,
+  onBeforeCollapse,
   rowClassName,
   titleClassName,
   itemClassName = "",
@@ -62,7 +64,10 @@ function CollapsibleOutlineHeading({
   const [expanded, setExpanded] = useState(true)
 
   return (
-    <Collapsible open={expanded} onOpenChange={setExpanded}>
+    <Collapsible open={expanded} onOpenChange={(next) => {
+      if (!next) onBeforeCollapse()
+      setExpanded(next)
+    }}>
       <SidebarMenuItem className={`relative ${itemClassName}`}>
         <SidebarMenuButton
           aria-current={active ? "location" : undefined}
@@ -99,7 +104,16 @@ export function SidebarRight({
   const groups = groupHeadings(headings)
   const widthRef = useRef(width)
   const contentRef = useRef<HTMLDivElement>(null)
+  const groupRef = useRef<HTMLDivElement>(null)
   widthRef.current = width
+
+  // Shrinking the list near its end would clamp scrollTop and move the
+  // toggle under the pointer. Retain only the space needed at this offset.
+  const preserveScrollRange = () => {
+    const group = groupRef.current
+    const top = contentRef.current?.scrollTop ?? 0
+    if (group) group.style.minHeight = top > 0 ? `calc(100% + ${top}px)` : ""
+  }
 
   useEffect(() => {
     const content = contentRef.current
@@ -171,6 +185,7 @@ export function SidebarRight({
       return (
         <CollapsibleOutlineHeading
           key={key}
+          onBeforeCollapse={preserveScrollRange}
           title={sub.title}
           active={sub.id === activeHeadingId}
           onSelect={() => scrollTo(sub.id)}
@@ -214,6 +229,7 @@ export function SidebarRight({
         return (
           <CollapsibleOutlineHeading
             key={gi}
+            onBeforeCollapse={preserveScrollRange}
             title={group.title}
             active={group.id === activeHeadingId}
             onSelect={() => scrollTo(group.id)}
@@ -246,6 +262,7 @@ export function SidebarRight({
       return (
         <CollapsibleOutlineHeading
           key={gi}
+          onBeforeCollapse={preserveScrollRange}
           title={group.title}
           active={group.id === activeHeadingId}
           onSelect={() => scrollTo(group.id)}
@@ -297,12 +314,17 @@ export function SidebarRight({
           className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring xl:hidden">
           <X size={15} />
         </button>
-        <SidebarContent ref={contentRef} className="gap-0 px-3 pt-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:pl-4 xl:pr-8">
+        <SidebarContent
+          ref={contentRef}
+          onScroll={() => {
+            if (groupRef.current?.style.minHeight) preserveScrollRange()
+          }}
+          className="gap-0 px-3 pt-8 [overflow-anchor:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:pl-4 xl:pr-8">
           {headings.length === 0 ? (
             <div className="px-3 pt-4 text-xs text-muted-foreground">
               {t("No headings found")}</div>
           ) : (
-            <SidebarGroup className="p-0 pb-10">
+            <SidebarGroup ref={groupRef} className="shrink-0 p-0 pb-10">
               <SidebarGroupLabel className="mb-2 h-7 px-3 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-foreground/45">
                 {t("On this page")}</SidebarGroupLabel>
               <SidebarGroupContent>

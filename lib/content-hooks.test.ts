@@ -291,6 +291,29 @@ describe("useContentSplitPane", () => {
     expect(source.scrollTop).toBe(800)
   })
 
+  it("keeps the preview at the selected heading during editor measurements", () => {
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame))
+    const source = document.createElement("div")
+    const preview = document.createElement("div")
+    for (const pane of [source, preview]) {
+      Object.defineProperties(pane, { scrollHeight: { value: 2000 }, clientHeight: { value: 500 } })
+    }
+    const connection = connectSplitScroll(source, preview, () => [], () => true)
+    preview.scrollTop = 850
+    connection.syncOutlineJump()
+    expect(source.scrollTop).toBe(850)
+    frames.shift()!(0)
+    source.scrollTop += 30
+    source.dispatchEvent(new Event("scroll"))
+    expect(preview.scrollTop).toBe(850)
+    frames.shift()!(16)
+    source.scrollTop = 1200
+    source.dispatchEvent(new Event("scroll"))
+    expect(preview.scrollTop).toBe(1200)
+    connection.disconnect()
+  })
+
   it("aligns block tops in screen coordinates when the Split toolbar changes height", () => {
     const source = document.createElement("div")
     const preview = document.createElement("div")

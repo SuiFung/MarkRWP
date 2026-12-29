@@ -10,7 +10,8 @@ import { useContentZenMode } from "~hooks/use-content-zen-mode"
 import { parseFrontmatter, renderFrontmatterHTML } from "~lib/frontmatter"
 import { hasDocumentH1, resolvePdfExportTitle } from "~lib/pdf-export"
 import { applyHeadingNumbers, headingNumbers } from "~lib/heading-numbering"
-import { resolveActiveOutlineHeading, type Heading } from "~lib/headings"
+import type { Heading } from "~lib/headings"
+import { activeOutlineId, collectOutlineElements, navigateOutline } from "~lib/outline-navigation"
 import { getPaneWidthPreferences, type PreviewWidth } from "~lib/markdown-mode"
 import { t } from "~lib/i18n"
 import { addDefaultDetailsSummaries, md, sanitizeRenderedMarkdown } from "~lib/markdown"
@@ -71,7 +72,7 @@ export function WebPreview({ source, url, initialZenMode }: { source: string; ur
       if (href) { try { link.href = new URL(href, url).href } catch { /* Keep the original link. */ } }
     })
     applyHeadingNumbers(element, numberHeadings)
-    const headings = Array.from(element.querySelectorAll<HTMLElement>("h1,h2,h3,h4"), heading => ({ id: heading.id, text: heading.textContent?.trim() ?? "", level: Number(heading.tagName[1]) }))
+    const headings = collectOutlineElements(element).map(heading => ({ id: heading.id, text: heading.textContent?.trim() ?? "", level: Number(heading.tagName[1]) }))
     setOutline(headings)
     setActiveHeadingId(headings[0]?.id ?? null)
     void Promise.all([highlightCodeBlocks(element), renderMermaidBlocks(element)])
@@ -81,9 +82,7 @@ export function WebPreview({ source, url, initialZenMode }: { source: string; ur
   const numbers = numberHeadings ? headingNumbers(outline) : []
   const previewWidthClass = previewWidth === "full" ? "max-w-none" : previewWidth === "extended" ? "mx-auto max-w-5xl" : "mx-auto max-w-3xl"
   const syncOutline = () => {
-    const threshold = (scroller.current?.getBoundingClientRect().top ?? 0) + 80
-    const headings = Array.from(root.current?.querySelectorAll<HTMLElement>("h1,h2,h3,h4") ?? [], heading => ({ id: heading.id, top: heading.getBoundingClientRect().top }))
-    setActiveHeadingId(resolveActiveOutlineHeading(headings, threshold))
+    if (root.current && scroller.current) setActiveHeadingId(activeOutlineId(root.current, scroller.current))
   }
   const print = () => {
     const previousTitle = document.title
@@ -120,7 +119,7 @@ export function WebPreview({ source, url, initialZenMode }: { source: string; ur
             </div>}
             {!raw && <div className={zenMode && !zenOutlineOpen ? "hidden" : "contents"}><SidebarRight open={outlineShown} headings={outline.map((heading, index) => ({ ...heading, text: numbers[index] ? `${numbers[index]} ${heading.text}` : heading.text }))}
               activeHeadingId={activeHeadingId} width={outlineWidth} onResize={setOutlineWidth} onClose={() => setShownOutline(false)} onHeadingClick={id => {
-                document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+                if (!root.current || !scroller.current || !navigateOutline(root.current, scroller.current, id)) return
                 setActiveHeadingId(id)
                 if (window.innerWidth < 1280) setShownOutline(false)
               }} /></div>}

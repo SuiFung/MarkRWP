@@ -89,7 +89,7 @@ export function ContentReloadBar({
                   align="end"
                   sideOffset={8}
                   style={{ minWidth: "13rem", zIndex: 100000 }}
-                  className="rounded-md border bg-background p-1 text-foreground shadow-md">
+                  className="rounded-lg border bg-background p-1 text-foreground shadow-md">
                   <DropdownMenu.Item
                     className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
                     onSelect={dismissReloadChanges}>

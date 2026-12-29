@@ -333,7 +333,7 @@ export function SidebarLeft({
             event.preventDefault()
             filenameInputRef.current?.focus()
             filenameInputRef.current?.setSelectionRange(0, "Untitled".length)
-          }} className="fixed left-1/2 top-1/2 z-[101] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-5 text-foreground shadow-2xl">
+          }} className="fixed left-1/2 top-1/2 z-[101] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border bg-background p-5 text-foreground shadow-2xl">
             <Dialog.Title className="text-base font-semibold">{t("New Markdown file")}</Dialog.Title>
             <Dialog.Description className="mt-2 break-all text-xs text-muted-foreground">
               {t("Create in ")}{rootUrl ? decodeURIComponent(new URL(rootUrl).pathname) : t("the opened folder")}
@@ -366,7 +366,7 @@ export function SidebarLeft({
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="folder-info-title"
-              className="w-full max-w-lg rounded-lg border bg-background p-5 shadow-2xl"
+              className="w-full max-w-lg rounded-2xl border bg-background p-5 shadow-2xl"
               style={{ backgroundColor: "hsl(var(--background))" }}
               onClick={(e) => e.stopPropagation()}>
               <h2 id="folder-info-title" className="text-sm font-semibold">{t("Switch to a different folder")}</h2>

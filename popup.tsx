@@ -223,18 +223,18 @@ export default function Popup() {
         .popup-root * { box-sizing: border-box; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; }
         .popup-root { background: var(--popup-cream); display: flex; flex-direction: column; overflow: hidden; width: 360px; }
         .popup-brand { align-items: center; align-self: flex-start; display: inline-flex; gap: 8px; margin: 16px 20px 12px; text-decoration: none; }
-        .popup-brand:focus-visible { border-radius: 6px; outline: 3px solid var(--popup-matcha); outline-offset: 3px; }
+        .popup-brand:focus-visible { border-radius: var(--radius-control); outline: 3px solid var(--popup-matcha); outline-offset: 3px; }
         .popup-brand-logo { flex-shrink: 0; height: 20px; width: 20px; }
         .popup-brand-name { color: var(--popup-text); font-size: 14px; font-weight: 700; letter-spacing: -0.2px; line-height: 1; margin: 0; }
         .popup-body { padding: 0 20px 14px; }
 
-        .context { align-items: center; background: #fff; border: 1px solid var(--popup-border); border-radius: 999px; display: flex; gap: 8px; margin-bottom: 12px; padding: 7px 12px; }
+        .context { align-items: center; background: #fff; border: 1px solid var(--popup-border); border-radius: var(--radius-card); display: flex; gap: 8px; margin-bottom: 12px; padding: 7px 12px; }
         .context-dot { background: var(--popup-green-bright); border-radius: 50%; box-shadow: 0 0 0 3px rgba(132, 231, 165, 0.45); flex-shrink: 0; height: 7px; width: 7px; }
         .context-dot.idle { background: #a8a29e; box-shadow: none; }
         .context-label { font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .context-label.idle { color: var(--popup-text-secondary); }
 
-        .primary-button { align-items: center; background: var(--popup-text); border: 1px solid var(--popup-text); border-radius: 999px; color: #fff; cursor: pointer; display: inline-flex; font-size: 13px; font-weight: 600; gap: 7px; justify-content: center; padding: 10px 14px; transition: background 150ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1); width: 100%; }
+        .primary-button { align-items: center; background: var(--popup-text); border: 1px solid var(--popup-text); border-radius: var(--radius-inset); color: #fff; cursor: pointer; display: inline-flex; font-size: 13px; font-weight: 600; gap: 7px; justify-content: center; padding: 10px 14px; transition: background 150ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1); width: 100%; }
         .primary-button:hover { background: var(--popup-green-bright); border-color: var(--popup-green-bright); box-shadow: #000 -4px 4px; transform: translate(2px, -2px); }
         .primary-button:active { box-shadow: none; transform: none; }
         .primary-button:focus-visible { outline: 3px solid var(--popup-matcha); outline-offset: 2px; }
@@ -243,7 +243,7 @@ export default function Popup() {
 
         .section-label { align-items: baseline; color: var(--popup-text-secondary); display: flex; font-size: 10px; font-weight: 700; justify-content: space-between; letter-spacing: 0.75px; margin: 18px 0 8px; text-transform: uppercase; }
         .section-label:first-child { margin-top: 4px; }
-        .review-card { background: #fff; border: 1px solid var(--popup-border); border-radius: 12px; cursor: pointer; display: block; margin-bottom: 8px; padding: 12px; text-align: left; width: 100%; }
+        .review-card { background: #fff; border: 1px solid var(--popup-border); border-radius: var(--radius-card); cursor: pointer; display: block; margin-bottom: 8px; padding: 12px; text-align: left; width: 100%; }
         .review-card:hover { background: var(--popup-cream-deep); border-color: #bdb5a7; }
         .review-card:focus-visible { outline: 3px solid var(--popup-matcha); outline-offset: 2px; }
         .review-open { align-items: center; color: var(--popup-text-secondary); display: inline-flex; font-size: 11px; font-weight: 600; gap: 5px; }
@@ -260,14 +260,14 @@ export default function Popup() {
         .review-missing { align-items: center; color: #b42318; display: flex; font-size: 11px; font-weight: 600; justify-content: space-between; }
         .review-dismiss { align-items: center; background: transparent; border: 0; color: var(--popup-text-secondary); cursor: pointer; display: inline-flex; font-size: 11px; font-weight: 600; gap: 4px; padding: 0; }
         .review-dismiss:hover { color: var(--popup-text); }
-        .review-dismiss:focus-visible { border-radius: 4px; outline: 3px solid var(--popup-matcha); outline-offset: 1px; }
+        .review-dismiss:focus-visible { border-radius: var(--radius-inline); outline: 3px solid var(--popup-matcha); outline-offset: 1px; }
 
         .open-row { align-items: center; color: var(--popup-text-secondary); display: flex; font-size: 12px; gap: 10px; padding: 3px 0; }
         .open-row b { color: var(--popup-text); font-weight: 600; }
         .open-guide-draft { margin-top: 14px; }
         .open-icon { color: #8a857c; display: flex; flex-shrink: 0; justify-content: center; width: 16px; }
         .popup-keys { display: inline-flex; gap: 3px; vertical-align: 1px; }
-        .popup-key { background: #fff; border: 1px solid var(--popup-border); border-bottom-width: 2px; border-radius: 5px; color: var(--popup-text); display: inline-block; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 11px; font-weight: 600; line-height: 16px; min-width: 18px; padding: 0 4px; text-align: center; }
+        .popup-key { background: #fff; border: 1px solid var(--popup-border); border-bottom-width: 2px; border-radius: var(--radius-inline); color: var(--popup-text); display: inline-block; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 11px; font-weight: 600; line-height: 16px; min-width: 18px; padding: 0 4px; text-align: center; }
 
         .setup-title { color: var(--popup-text); font-size: 14px; font-weight: 700; margin: 6px 0 6px; }
         .setup-copy { color: var(--popup-text-secondary); font-size: 13px; line-height: 1.55; margin: 0 0 12px; }
@@ -278,7 +278,7 @@ export default function Popup() {
         .popup-footer { align-items: center; border-top: 1px solid var(--popup-border); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 16px; padding-top: 12px; }
         .footer-link { align-items: center; background: transparent; border: 0; color: var(--popup-text-secondary); cursor: pointer; display: inline-flex; font-size: 12px; font-weight: 600; gap: 6px; padding: 4px 6px; }
         .footer-link:hover { color: var(--popup-green-bright); }
-        .footer-link:focus-visible { border-radius: 6px; outline: 3px solid var(--popup-matcha); outline-offset: 1px; }
+        .footer-link:focus-visible { border-radius: var(--radius-control); outline: 3px solid var(--popup-matcha); outline-offset: 1px; }
         .footer-dot { color: var(--popup-border); }
         @media (prefers-reduced-motion: reduce) { .primary-button { transition: none; } }
       `}</style>

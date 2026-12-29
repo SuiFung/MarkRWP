@@ -426,7 +426,7 @@ export function ReviewPanel({
           toggleComment(comment.id)
           if (collapsed && !storedIds.has(comment.id)) onSelectComment(comment.id)
         }}
-        className={`${selected ? "review-card-selected" : "review-card"} cursor-pointer rounded-lg border px-4 py-4 shadow-sm transition-colors ${
+        className={`${selected ? "review-card-selected" : "review-card"} cursor-pointer rounded-xl border px-4 py-4 shadow-sm transition-colors ${
           enteringCommentId === comment.id ? "review-card-entering" : ""
         }`}>
         <button
@@ -681,7 +681,7 @@ export function ReviewPanel({
                     </span>
                   </div>
                   {round.note.trim() && (
-                    <div className="review-card mt-2 flex flex-col gap-1.5 rounded-lg border px-4 py-3 shadow-sm">
+                    <div className="review-card mt-2 flex flex-col gap-1.5 rounded-xl border px-4 py-3 shadow-sm">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                         <FileText size={13} className="shrink-0 text-amber-500 dark:text-amber-400" aria-hidden="true" />
                         {t("Overall feedback")}</div>
@@ -696,8 +696,8 @@ export function ReviewPanel({
                           jumpableImportedCommentIds.has(comment.id)
                         const selected = selectedImportedCommentId === comment.id
                         const cardClassName = selected
-                          ? "review-card-selected rounded-lg border px-4 py-4 shadow-sm transition-colors"
-                          : "review-card rounded-lg border px-4 py-4 shadow-sm transition-colors"
+                          ? "review-card-selected rounded-xl border px-4 py-4 shadow-sm transition-colors"
+                          : "review-card rounded-xl border px-4 py-4 shadow-sm transition-colors"
                         return (
                           <button
                             key={comment.id}
@@ -750,7 +750,7 @@ export function ReviewPanel({
                     sendHelpRef.current?.focus()
                   }}
                   onKeyDown={(event) => event.stopPropagation()}
-                  className="fixed left-1/2 top-1/2 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border bg-background p-5 text-foreground shadow-xl"
+                  className="fixed left-1/2 top-1/2 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border bg-background p-5 text-foreground shadow-xl"
                   style={{ zIndex: 100001 }}>
                   <Dialog.Title className="text-base font-semibold">{t("Agent integration (Beta)")}</Dialog.Title>
                   <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">

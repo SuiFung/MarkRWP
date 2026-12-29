@@ -88,7 +88,7 @@ button:focus-visible, textarea:focus-visible {
 .mrp-panel {
   background: var(--mrp-surface);
   border: 1px solid var(--mrp-border);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: var(--mrp-panel-shadow);
   display: flex;
   flex-direction: column;
@@ -458,7 +458,7 @@ button:focus-visible, textarea:focus-visible {
 .mrp-marker {
   background: hsl(var(--mrp-marker) / 0.16);
   border: 1px solid hsl(var(--mrp-marker) / 0.7);
-  border-radius: 3px;
+  border-radius: 4px;
   pointer-events: none;
   position: absolute;
   z-index: 2147483646;
@@ -494,7 +494,7 @@ button:focus-visible, textarea:focus-visible {
 .mrp-badge[data-selected="true"] { box-shadow: 0 0 0 3px hsl(var(--mrp-marker) / 0.35); }
 .mrp-hover-outline {
   border: 2px dashed hsl(var(--mrp-marker));
-  border-radius: 3px;
+  border-radius: 4px;
   pointer-events: none;
   position: fixed;
   z-index: 2147483646;

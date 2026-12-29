@@ -401,7 +401,7 @@ export function ContentToolbar({
                   fileMenuTriggerRef.current?.blur()
                 }}
                 style={{ minWidth: "11rem", zIndex: 100000 }}
-                className="rounded-md border bg-background p-1 text-foreground shadow-md">
+                className="rounded-lg border bg-background p-1 text-foreground shadow-md">
                 {isMdFile && previewVisible && (
                   <DropdownMenu.Sub>
                     <DropdownMenu.SubTrigger className="flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent">
@@ -412,7 +412,7 @@ export function ContentToolbar({
                     <DropdownMenu.Portal>
                       <DropdownMenu.SubContent sideOffset={4} alignOffset={-4}
                         style={{ minWidth: "10rem", zIndex: 100000 }}
-                        className="rounded-md border bg-background p-1 text-foreground shadow-md">
+                        className="rounded-lg border bg-background p-1 text-foreground shadow-md">
                         <DropdownMenu.RadioGroup value={typeface} aria-label={t("Typeface")}
                           onValueChange={(value) => void setTypeface(value as Typeface).catch(() => undefined)}>
                           {(Object.keys(TYPEFACES) as Typeface[]).map(id => (
@@ -442,7 +442,7 @@ export function ContentToolbar({
                     <DropdownMenu.Portal>
                       <DropdownMenu.SubContent sideOffset={4} alignOffset={-4}
                         style={{ minWidth: "10rem", zIndex: 100000 }}
-                        className="rounded-md border bg-background p-1 text-foreground shadow-md">
+                        className="rounded-lg border bg-background p-1 text-foreground shadow-md">
                         <DropdownMenu.RadioGroup value={previewWidth} aria-label={t("Page width")}
                           onValueChange={(value) => {
                             const width = value as PreviewWidth
@@ -478,7 +478,7 @@ export function ContentToolbar({
                     <span aria-hidden="true" className="mr-2 w-3.5 shrink-0 text-center font-mono text-[10px] font-medium leading-none">1.2</span>
                     {t("Number headings")}{headingsAlreadyNumbered
                       ? <span className="ml-auto pl-4 text-xs">{t("Already numbered")}</span>
-                      : <span className="ml-auto flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border border-muted-foreground/50 transition-colors group-data-[state=checked]:border-foreground group-data-[state=checked]:bg-foreground group-data-[state=checked]:text-background">
+                      : <span className="ml-auto flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border border-muted-foreground/50 transition-colors group-data-[state=checked]:border-foreground group-data-[state=checked]:bg-foreground group-data-[state=checked]:text-background">
                           <DropdownMenu.ItemIndicator><Check size={11} strokeWidth={3} /></DropdownMenu.ItemIndicator>
                         </span>}
                   </DropdownMenu.CheckboxItem>
@@ -491,7 +491,7 @@ export function ContentToolbar({
                     }}
                     className="group flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent">
                     <BookOpen size={14} aria-hidden="true" className="mr-2 w-3.5 shrink-0" />
-                    {t("Show readability buttons")}<span className="ml-auto flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border border-muted-foreground/50 transition-colors group-data-[state=checked]:border-foreground group-data-[state=checked]:bg-foreground group-data-[state=checked]:text-background">
+                    {t("Show readability buttons")}<span className="ml-auto flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border border-muted-foreground/50 transition-colors group-data-[state=checked]:border-foreground group-data-[state=checked]:bg-foreground group-data-[state=checked]:text-background">
                       <DropdownMenu.ItemIndicator><Check size={11} strokeWidth={3} /></DropdownMenu.ItemIndicator>
                     </span>
                   </DropdownMenu.CheckboxItem>

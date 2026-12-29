@@ -147,15 +147,33 @@ export function connectSplitScroll(
     sync(from, to)
   }
 
-  const fromSource = () => follow(source, preview)
+  // CodeMirror adjusts scrollTop after measuring newly visible wrapped lines.
+  // During an outline jump that correction must not move the preview back.
+  let jumpFrame = 0
+  const fromSource = () => {
+    if (!jumpFrame) follow(source, preview)
+  }
   const fromPreview = () => follow(preview, source)
   source.addEventListener("scroll", fromSource, { passive: true })
   preview.addEventListener("scroll", fromPreview, { passive: true })
 
   return {
+    syncOutlineJump() {
+      if (jumpFrame) cancelAnimationFrame(jumpFrame)
+      lastTop.set(preview, preview.scrollTop)
+      sync(preview, source)
+      jumpFrame = requestAnimationFrame(() => {
+        jumpFrame = requestAnimationFrame(() => {
+          jumpFrame = 0
+          sync(preview, source)
+          lastTop.set(source, source.scrollTop)
+        })
+      })
+    },
     syncFromSource: () => sync(source, preview),
     syncFromPreview: () => sync(preview, source),
     disconnect() {
+      if (jumpFrame) cancelAnimationFrame(jumpFrame)
       observer.disconnect()
       preview.removeEventListener("load", invalidateMarkers, true)
       source.removeEventListener("scroll", fromSource)
@@ -215,6 +233,8 @@ export function useSplitScroll({ enabled, sourceVisible, editorRef, previewRef, 
     })
     return () => cancelAnimationFrame(frame)
   }, [enabled, editorRef, renderedContent])
+
+  return () => connectionRef.current?.syncOutlineJump()
 }
 
 export function useContentSplitPane({

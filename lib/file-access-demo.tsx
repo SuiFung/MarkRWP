@@ -49,7 +49,7 @@ export function FileAccessDemo() {
 // Each surface sets the demo's system font under its own root, whose font rule
 // would otherwise win.
 export const FILE_ACCESS_DEMO_CSS = `
-.demo-window { background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px #dad4c8, rgba(0,0,0,0.06) 0 4px 12px; overflow: hidden; }
+.demo-window { background: #fff; border-radius: var(--radius-panel); box-shadow: 0 0 0 1px #dad4c8, rgba(0,0,0,0.06) 0 4px 12px; overflow: hidden; }
 .demo-bar { padding: 8px 12px; background: #f1f3f4; border-bottom: 1px solid #e3e3e3; }
 .demo-bar span { display: block; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 12px; border-radius: 999px; background: #fff; color: #5f6368; font-size: 12px; }
 .demo-viewport { position: relative; height: 176px; overflow: hidden; animation: demo-cycle 7s infinite; }

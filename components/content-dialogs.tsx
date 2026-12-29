@@ -120,7 +120,7 @@ export function ContentDialogs({
       )}
       {clipboardFallback && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4" role="presentation">
-          <div role="dialog" aria-modal="true" aria-labelledby="copy-review-fallback-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-lg border bg-background p-5 shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="copy-review-fallback-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border bg-background p-5 shadow-2xl">
             <h2 id="copy-review-fallback-title" className="text-base font-semibold">{t("Copy prompt manually")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{t("Clipboard access failed. Select and copy the complete prompt below.")}</p>
             <textarea
@@ -142,7 +142,7 @@ export function ContentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="link-snapshot-title"
-            className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg border bg-background p-5 shadow-2xl">
+            className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border bg-background p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -424,7 +424,7 @@ export function ContentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="import-review-title"
-            className="w-full max-w-lg rounded-lg border bg-background p-5 shadow-2xl">
+            className="w-full max-w-lg rounded-2xl border bg-background p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="import-review-title" className="text-base font-semibold">{t("Import Review from link")}</h2>
@@ -521,7 +521,7 @@ export function ContentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="unsaved-draft-title"
-            className="w-full max-w-sm rounded-lg border bg-background p-5 shadow-2xl">
+            className="w-full max-w-sm rounded-2xl border bg-background p-5 shadow-2xl">
             <h2 id="unsaved-draft-title" className="text-base font-semibold">
               {t("Save changes before switching files?")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -564,7 +564,7 @@ export function ContentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="pdf-export-tip-title"
-            className="w-full max-w-sm rounded-lg border bg-background p-5 shadow-2xl">
+            className="w-full max-w-sm rounded-2xl border bg-background p-5 shadow-2xl">
             <h2 id="pdf-export-tip-title" className="text-base font-semibold">
               {t("Export a clean PDF")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -603,7 +603,7 @@ export function ContentDialogs({
             role="dialog"
             aria-modal="true"
             aria-labelledby="reload-confirm-title"
-            className="w-full max-w-sm rounded-lg border bg-background p-5 shadow-2xl">
+            className="w-full max-w-sm rounded-2xl border bg-background p-5 shadow-2xl">
             <h2 id="reload-confirm-title" className="text-base font-semibold">
               {t("Reload from disk?")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">

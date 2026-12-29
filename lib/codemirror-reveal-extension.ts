@@ -27,7 +27,7 @@ export const revealedEditorLineExtension = [
   EditorView.baseTheme({
     ".cm-revealed-line": {
       backgroundColor: "hsl(var(--source-reveal) / 0.16)",
-      borderRadius: "3px",
+      borderRadius: "var(--radius-inline)",
     },
   }),
 ]

@@ -107,6 +107,9 @@ pull request or review response.
   on. A local file in a new tab starts in Zen mode. Exit and reload the same
   tab to confirm that the sidebars stay visible and the saved Outline choice is unchanged.
 - [ ] Check the outline, heading navigation, light/dark themes, and narrow windows.
+- [ ] Scroll near the bottom of a long Outline. Collapse and reopen the last
+  group and a nested group. The toggle should stay under the pointer and the
+  document should stay put. Scroll back up and check that no extra space remains.
 - [ ] Open Print or PDF Export with Zen mode off, then with Zen mode on and its
   toolbar revealed. The print preview contains the document without Markside's
   toolbar, breadcrumbs, or action buttons in either layout. Cancel printing and

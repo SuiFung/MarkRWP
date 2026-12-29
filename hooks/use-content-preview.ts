@@ -5,7 +5,8 @@ import type { DirectoryEntry } from "~lib/directory-catalog"
 import { findTarget, installObsidianPreview, revealTarget } from "~lib/obsidian-preview"
 import { applyHeadingNumbers } from "~lib/heading-numbering"
 import { parkHtmlEmbedFrames,renderHtmlEmbeds } from "~lib/html-embed"
-import { headingIdFromHash,normalizeHeadingLinks,resolveActiveOutlineHeading,type Heading } from "~lib/headings"
+import { headingIdFromHash,normalizeHeadingLinks,type Heading } from "~lib/headings"
+import { activeOutlineId, collectOutlineElements } from "~lib/outline-navigation"
 import type { InterfaceLanguage } from "~lib/i18n"
 import { addDefaultDetailsSummaries,getDetailsOpenStates,md,mountQuestionCard,restoreDetailsOpenStates,sanitizeRenderedMarkdown,type QuestionCard } from "~lib/markdown"
 import {
@@ -203,9 +204,9 @@ export function useContentPreview({
       scheduleEnhancement()
     }
 
-    const els = contentRef.current.querySelectorAll("h1,h2,h3,h4,h5,h6")
+    const els = collectOutlineElements(renderedContent)
     setHeadings(
-      Array.from(els).filter((el) => !el.closest("[data-reload-removed]")).map((el) => ({
+      els.map((el) => ({
         id: el.id,
         text: (() => {
           const clean = el.cloneNode(true) as Element
@@ -217,8 +218,7 @@ export function useContentPreview({
     )
     const available = READABILITY_CHECK_ENABLED ? [...readabilitySections] : []
     const mounts: typeof readabilityMounts = []
-    for (const heading of Array.from(els) as HTMLElement[]) {
-      if (heading.closest("[data-reload-removed]")) continue
+    for (const heading of els) {
       const line = Number(heading.dataset.sourceLine)
       const index = available.findIndex((section) => section.sourceLine === line && Number(heading.tagName[1]) === section.level)
       if (index < 0) continue
@@ -275,14 +275,7 @@ export function useContentPreview({
     }
 
     const syncActiveHeading = () => {
-      const threshold = scroller.getBoundingClientRect().top + 80
-      const positions = Array.from(
-        rendered.querySelectorAll<HTMLElement>("h1,h2,h3,h4"),
-      ).map((heading) => ({
-        id: heading.id,
-        top: heading.getBoundingClientRect().top,
-      }))
-      const nextId = resolveActiveOutlineHeading(positions, threshold)
+      const nextId = activeOutlineId(rendered, scroller)
       setActiveHeadingId((currentId) => currentId === nextId ? currentId : nextId)
     }
 

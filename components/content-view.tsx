@@ -1,3 +1,4 @@
+import { navigateOutline } from "~lib/outline-navigation"
 import { ReviewTextarea } from "~components/review-textarea"
 import { getInterfaceLanguage, t, tPresetChip } from "~lib/i18n"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
@@ -257,7 +258,7 @@ export function ContentView({
   chooseOutlineOpen,
   setActiveHeadingId,
 }: ContentViewProps) {
-  useSplitScroll({
+  const syncOutlineJump = useSplitScroll({
     enabled: isSplitView && content !== null && !error,
     sourceVisible,
     editorRef: rawEditorRef,
@@ -411,6 +412,7 @@ export function ContentView({
                       ? {
                           width: `${previewPercent}%`,
                           minWidth: `${MIN_SPLIT_PANE_WIDTH}px`,
+                          scrollPaddingTop: "var(--split-source-top, 0px)",
                         }
                       : undefined
                   }
@@ -774,8 +776,11 @@ export function ContentView({
                       onResize={setRightSidebarWidth}
                       onClose={() => chooseOutlineOpen(false)}
                       onHeadingClick={(id) => {
+                        if (!contentRef.current || !previewScrollRef.current ||
+                            !navigateOutline(contentRef.current, previewScrollRef.current, id)) return
                         setActiveHeadingId(id)
-                        window.location.hash = id
+                        window.location.hash = encodeURIComponent(id)
+                        syncOutlineJump()
                         if (window.innerWidth < 1280) setOutlineOpen(false)
                       }}
                     />

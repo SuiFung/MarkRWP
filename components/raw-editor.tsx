@@ -223,7 +223,7 @@ const darkOverride = EditorView.theme(
     ".cm-activeLineGutter": { backgroundColor: "transparent" },
     ".cm-activeLine": {
       backgroundColor: "rgba(255,255,255,0.04)",
-      borderRadius: "3px",
+      borderRadius: "var(--radius-inline)",
     },
   },
   { dark: true }
@@ -250,7 +250,7 @@ const lightTheme = EditorView.theme(
     // Subtle warm tint on the active line
     ".cm-activeLine": {
       backgroundColor: "rgba(15,23,42,0.04)",
-      borderRadius: "3px",
+      borderRadius: "var(--radius-inline)",
     },
     // Sky-blue selection (macOS-native feel)
     "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {

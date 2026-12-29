@@ -48,9 +48,12 @@ module.exports = {
   			}
   		},
   		borderRadius: {
-  			lg: 'var(--radius)',
-  			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+        DEFAULT: 'var(--radius-inline)',
+        sm: 'var(--radius-inline)',
+        md: 'var(--radius-control)',
+        lg: 'var(--radius-inset)',
+        xl: 'var(--radius-card)',
+        '2xl': 'var(--radius-panel)',
   		}
   	}
   },

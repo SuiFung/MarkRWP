@@ -77,7 +77,7 @@ export function FilePalette({
       className="fixed inset-0 z-50 flex items-start justify-center pt-[18vh] bg-black/50"
       onClick={onClose}>
       <div
-        className="w-full max-w-lg mx-4 bg-background border rounded-lg shadow-2xl overflow-hidden"
+        className="w-full max-w-lg mx-4 bg-background border rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}>
 
         {/* Search input */}

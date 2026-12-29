@@ -37,7 +37,7 @@ export function SaveFolderDialog({
             event.preventDefault()
             if (previousFocus.current instanceof HTMLElement) previousFocus.current.focus()
           }}
-          className="fixed left-1/2 top-1/2 z-[120] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-5 text-foreground shadow-2xl">
+          className="fixed left-1/2 top-1/2 z-[120] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border bg-background p-5 text-foreground shadow-2xl">
           <Dialog.Title className="text-base font-semibold">
             {t("Allow saving in this folder")}</Dialog.Title>
           <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">

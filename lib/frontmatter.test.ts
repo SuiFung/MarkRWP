@@ -117,12 +117,14 @@ describe("renderFrontmatterHTML", () => {
     expect(renderFrontmatterHTML({})).toBe("")
   })
 
-  it("includes a Frontmatter header", () => {
+  it("shows document properties collapsed by default", () => {
     const html = renderFrontmatterHTML({ key: "val" })
-    expect(html).toContain("Frontmatter")
+    expect(html).toContain("<summary>文档属性</summary>")
+    expect(html).toMatch(/^<details[^>]*><summary>/)
+    expect(html).not.toMatch(/<details[^>]* open/)
   })
 
-  it("wraps output in a .fm-table element", () => {
+  it("renders a property table with a source anchor", () => {
     const html = renderFrontmatterHTML({ key: "val" })
     expect(html).toContain('class="fm-table')
     expect(html).toContain('data-source-line="1"')
@@ -161,7 +163,6 @@ describe("renderFrontmatterHTML", () => {
     expect(html).toContain("a")
     expect(html).toContain("b")
     expect(html).toContain("c")
-    // 3 data rows — count fm-key cells (thead row has no fm-key)
     expect(html.match(/class="fm-key"/g)?.length).toBe(3)
   })
 })

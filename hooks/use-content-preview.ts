@@ -152,7 +152,7 @@ export function useContentPreview({
     previousRenderRef.current = { content, fileUrl, interfaceLanguage, changesVisible, reloadComparison, imageReloadVersion }
     const isNewFile = renderedFileUrlRef.current !== fileUrl
     const { data, body } = parseFrontmatter(content)
-    const fmHTML = renderFrontmatterHTML(data)
+    const fmHTML = renderFrontmatterHTML(data, isNewFile ? undefined : contentRef.current)
     const bodyStart = content.length - body.length
     const sourceLineOffset =
       content.slice(0, bodyStart).split("\n").length - 1

@@ -53,7 +53,7 @@ export function WebPreview({ source, url, initialZenMode }: { source: string; ur
     const element = root.current
     if (!element || raw) return
     const { data, body } = parseFrontmatter(source)
-    element.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML(data) + md.render(body))
+    element.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML(data, element) + md.render(body))
     addDefaultDetailsSummaries(element)
     element.querySelectorAll<HTMLImageElement>("img[src]").forEach(image => {
       const src = image.getAttribute("src")

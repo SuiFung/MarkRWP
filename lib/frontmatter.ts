@@ -96,7 +96,7 @@ function renderProperty(key: string, raw: string): string {
 // `grill.md` link to the file; other values, including `example.com`, stay text.
 const LOCAL_FILE_PATH = /^(?:\.{1,2}\/[^\s:]*|[^\s/:][^\s:]*\.(?:md|mdx|markdown))$/
 
-export function renderFrontmatterHTML(data: Record<string, FrontmatterValue>): string {
+export function renderFrontmatterHTML(data: Record<string, FrontmatterValue>, previousRoot?: ParentNode): string {
   if (!Object.keys(data).length) return ""
   const rows = Object.entries(data)
     .map(([k, v]) => {
@@ -108,7 +108,8 @@ export function renderFrontmatterHTML(data: Record<string, FrontmatterValue>): s
       return `<tr><td class="fm-key">${escHtml(k)}</td><td class="fm-val">${valHTML}</td></tr>`
     })
     .join("")
-  return `<table class="fm-table not-prose" data-source-line="1"><thead><tr><th colspan="2" class="fm-header">Frontmatter</th></tr></thead><tbody>${rows}</tbody></table>`
+  const open = previousRoot?.querySelector(":scope > details.fm-properties[open]") ? " open" : ""
+  return `<details class="fm-properties not-prose" data-source-line="1"${open}><summary>文档属性</summary><table class="fm-table not-prose"><tbody>${rows}</tbody></table></details>`
 }
 
 function escHtml(s: string) {

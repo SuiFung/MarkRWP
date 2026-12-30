@@ -60,6 +60,19 @@ describe("Obsidian reading syntax", () => {
     expect(root.querySelector("iframe")).toBeNull()
   })
 
+  it("keeps properties open during edits but starts a new document collapsed", () => {
+    const root = document.createElement("div")
+    const render = (previous?: HTMLElement) => {
+      root.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML({ title: "Note" }, previous))
+      return root.querySelector("details")!
+    }
+    const properties = render()
+    expect(properties.open).toBe(false)
+    properties.querySelector("summary")!.click()
+    expect(render(root).open).toBe(true)
+    expect(render().open).toBe(false)
+  })
+
   it("renders typed Chinese properties, escaped tags and links in lists", () => {
     const { data } = parseFrontmatter('---\n金额: 12.5\n完成: false\n日期: 2026-01-02\nrelated: ["[[目标#标题|名称]]"]\ntags: [财务/核销, "<b>"]\n---\n')
     const root = document.createElement("div")

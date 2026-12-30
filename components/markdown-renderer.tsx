@@ -28,7 +28,7 @@ export function MarkdownRenderer({ content, split = false }: Props) {
     previousRenderRef.current = { content, language: interfaceLanguage }
     const { data, body } = parseFrontmatter(content)
     const sourceLineOffset = content.slice(0, content.length - body.length).split("\n").length - 1
-    container.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML(data) + md.render(body, { sourceLineOffset }))
+    container.innerHTML = sanitizeRenderedMarkdown(renderFrontmatterHTML(data, container) + md.render(body, { sourceLineOffset }))
     addDefaultDetailsSummaries(container)
     if (detailsOpenStates) restoreDetailsOpenStates(container, detailsOpenStates)
     if (container.querySelector(".katex") && !document.getElementById("markside-katex-styles")) {
